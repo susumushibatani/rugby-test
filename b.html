@@ -239,7 +239,7 @@ function freshSim(){return{t:0,vt:0,bi:-1,bt:0,done:false,catcher:null,focus:nul
   ball:{mode:'ground',pos:V3(0,.16,0),up:true,holder:null,f:null,done:true,vy:0},
   cam:{type:'wide',until:0,pos:null,look:null,seq:0},
   hud:{say:'',term:null,choice:null,shot:null,big:null,cut:null,pow:null},v:{}}}
-function resetPlayer(p){p.place=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.high=false;p.max=6}
+function resetPlayer(p){p.place=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.arm2=null;p.high=false;p.max=6}
 function Place(p,pos,face,pose){resetPlayer(p);p.pos.set(pos.x,0,pos.z);p.target.copy(p.pos);p.pose=pose||'Auto';p.face=face.clone();p.yaw=Math.atan2(face.x-pos.x,face.z-pos.z)}
 function Go(p,to,speed,pose,sprint,face){p.target.set(clamp(to.x,-57,57),0,clamp(to.z,-34,34));p.max=speed;p.sprint=!!sprint;p.pose=pose||'Auto';p.face=face?face.clone():null}
 const B=()=>sim.ball;
@@ -474,22 +474,22 @@ Add('maul',11,{enter(){const v=sim.v;v.maulC=V(44.6,23.9);v.joined=false;v.toHoo
     Go(O(9),A(c,V(3.2,-1.6)),4,'Ready',0,c);Go(O(14),V(Math.max(c.x+3,49.3),31),4,'Ready',0,c);
     Go(REF,A(A(c,M(sd,4)),M(fw,-1)),3,0,0,c);sim.focus=A(c,V3(0,1,0))},
   until:s=>sim.v.maulC.x>50.6});
-Add('try',4.2,{enter(){const v=sim.v,h=B().holder||J(2),g=A(h.pos,V(1.2,0));Go(h,g,3,'Ground',0,A(g,V(3,0)));Ground(A(g,V3(.8,.15,0)));Score(5,0);Big('TRY!','日本 5 - 0');
+Add('try',4.2,{enter(){const v=sim.v,h=B().holder||J(2),g=V(Math.max(h.pos.x+1.2,50.6),h.pos.z);Go(h,g,3,'Ground',0,A(g,V(3,0)));Ground(A(g,V3(.5,.15,0)));Score(5,0);Big('TRY!','日本 5 - 0');
   Term('トライ！','レフリーが片手を真上に上げて笛を吹く',3.6);Say(`モールでなだれ込んで、最後尾の${h.num}番がトライ！レフリーは片手を真上に。日本が先制です。`);v.trier=h;
   Place(REF,A(v.maulC,V(1.5,-5)),v.maulC);Cam.Tac(A(v.maulC,V3(-7,3.2,-10)),A(v.maulC,V3(.5,1.2,-2)),4.2)},
   update(s){const h=sim.v.trier;Celebrate(h,s,true);SC.forEach(p=>Go(p,s<1?p.pos:V(Math.min(p.pos.x+.8,54),lerp(p.pos.z,0,.01)),1.2,s<1?'Auto':'Hips',0,V(56,0)));Go(REF,REF.pos,1,0,0,sim.v.maulC)},post(s){RefArm(-180,0)}});
-Add('convset',4.5,{enter(){const v=sim.v,z=clamp(v.maulC.z,-30,30);v.cs=V(25,z);v.kicked=false;v.midR=false;Ground(A(v.cs,V3(0,.36,0)),true);
+Add('convset',4.5,{enter(){const v=sim.v,z=clamp(v.maulC.z,-30,30);v.cs=V(25,z);v.kicked=false;v.midR=false;v.stopP=null;Ground(A(v.cs,V3(0,.36,0)),true);
   Place(J(10),A(v.cs,V(-3.5,-2.2)),V(50,0));let i=0;JP.forEach(p=>{if(p===J(10))return;Place(p,V(v.cs.x-22-(i%2)*2,v.cs.z-12+i*1.6),v.cs);i++});
-  const lz=v.cs.z*.25;SC.forEach((p,k)=>{const zz=lz-9.5+k*1.4;Place(p,V(50.4+(k%3)*.25,zz),v.cs,k%4==0?'Wait':'Set')});Place(O(14),V(50.4,lz+.6),v.cs,'Ready');Place(REF,V(52,-4.5),v.cs);sim.hud.shot={sec:60,text:'コンバージョン・距離25m・日本10番'};
-  Term('コンバージョン','トライの後のキック。H の2本のポールの間を通れば2点',3.6);Say('コンバージョン。トライした地点を通る、タッチラインと平行な線上から蹴ります。キッカーは日本10番、ボールはキックティーの上。スコットランドはゴールラインの後ろに並んで待ちます。');
+  const lz=clamp(v.cs.z*.6,-12,12);v.goalUp=false;const hc=V(56.5,lz-3.5),hs=SC.filter(p=>p!==O(14)&&p.num<=8),ws=SC.filter(p=>p!==O(14)&&p.num>8);hs.forEach((p,k)=>{const a=k/hs.length*Math.PI*2;Place(p,A(hc,V(Math.cos(a)*1.25,Math.sin(a)*1.25)),hc,'Wait')});ws.forEach((p,k)=>{const a=k/ws.length*Math.PI*2,c=V(55.8,lz+4.2);Place(p,A(c,V(Math.cos(a)*1.4,Math.sin(a)*1.4)),k==0?V(60,lz+4.2):c,k==0?'Auto':'Set')});Place(O(14),V(50.3,lz),v.cs,'Ready');Place(REF,V(45,v.cs.z>0?-9:9),v.cs);Place(AR1,V(53.2,3.4),V(0,3.4));Place(AR2,V(53.2,-3.4),V(0,-3.4));sim.hud.shot={sec:60,text:'コンバージョン・距離25m・日本10番'};
+  Term('コンバージョン','トライの後のキック。H の2本のポールの間を通れば2点',3.6);Say('コンバージョン。トライした地点を通る、タッチラインと平行な線上から蹴ります。キッカーは日本10番、ボールはキックティーの上。スコットランドは足の速い14番だけがゴールライン上で構え、ほかはインゴールで円陣と給水。アシスタントレフリー2人はポールの後ろ。');
   const kp=A(v.cs,V(-5,-3)),kd=V(kp.x-50,kp.z).normalize();Cam.Tac(A(A(kp,M(kd,6.5)),V3(0,3.4,0)),V3(50,3,0),12);sim.focus=v.cs.clone()},
   update(s){const v=sim.v;sim.hud.shot.sec=60-s*2;Go(J(10),A(v.cs,V(-5,-3)),1.2,D2(J(10).pos,A(v.cs,V(-5,-3)))<.3?'Auto':'Auto',0,V(50,0))}});
 Add('convkick',6,{update(s){const v=sim.v;if(s<2.2&&sim.hud.shot)sim.hud.shot.sec=51-s*2;
   if(s<1)Go(J(10),A(v.cs,V(-5,-3)),1.2,s<.7?'Auto':'Set',0,V(50,0));
-  else if(!v.kicked){const mid=A(v.cs,V(-2.2,-2.0));if(!v.midR&&D2(J(10).pos,mid)<.5)v.midR=true;Go(J(10),v.midR?A(v.cs,V(-.3,-.3)):mid,5,'Auto',0,v.midR?V(50,0):A(v.cs,V(2,0)));if(s<1.05)Say('キッカーが斜めから曲がって助走に入った瞬間、スコットランドがそろってゴールラインから前へ。14番は全力で飛び出します。');
+  else if(!v.kicked){const mid=A(v.cs,V(-2.2,-2.0));if(!v.midR&&D2(J(10).pos,mid)<.5)v.midR=true;Go(J(10),v.midR?A(v.cs,V(-.3,-.3)):mid,5,'Auto',0,v.midR?V(50,0):A(v.cs,V(2,0)));if(s<1.05){Say('キッカーが斜めから曲がって助走に入った瞬間、ゴールライン上の14番だけが全力で飛び出します。ほかの選手は円陣のまま次のキックオフの確認。');Term('チャージ','助走が始まったら飛び出してよい。速い選手1人が行くことが多い',3)}
     if(D2(J(10).pos,v.cs)<.8){const ez=v.cs.z*(1-(62-v.cs.x)/(50-v.cs.x));Kick(B().pos.clone(),V3(62,7,ez),1.4,9);v.kicked=true;KickAnim(J(10));Say('蹴りました！')}}
-  if(s>=1){Go(O(14),A(v.cs,V(2.5,.6)),8.6,'Auto',!v.kicked);SC.forEach(p=>{if(p!==O(14))Go(p,V(v.kicked?Math.max(43,p.pos.x-1.2):Math.max(44,p.pos.x-4),p.pos.z),v.kicked?1.5:4.2,v.kicked?'Auto':'Ready',0,v.cs)})}
-  if(s>2&&v.kicked&&B().done&&sim.home==5){Score(7,0);Big('GOAL!','日本 7 - 0');sim.hud.shot=null;Term('コンバージョン成功','ポールの間を通った。2点',3);Say('ポールの間を通りました！日本10番のコンバージョン成功。7対0。');Cut(J(10),'日本 10番　ゴール成功！',1.4)}}});
+  if(s>=1){const o=O(14);if(!v.kicked)Go(o,A(v.cs,V(3,.5)),7.2,'Auto',true,v.cs);else{if(!v.stopP)v.stopP=A(o.pos,M(V(v.cs.x-o.pos.x,v.cs.z-o.pos.z).normalize(),1.6));Go(o,v.stopP,2.5,'Auto',0,V(50,0))}}
+  if(s>2&&v.kicked&&B().done&&sim.home==5){Score(7,0);v.goalUp=true;Big('GOAL!','日本 7 - 0');sim.hud.shot=null;Term('コンバージョン成功','ポールの後ろのアシスタントレフリー2人が旗を上げる。2点',3);Say('ポールの間を通りました！日本10番のコンバージョン成功。7対0。');Cut(J(10),'日本 10番　ゴール成功！',1.4)}}});
 // ---- 映像2 ----
 Add('scrumset',3.8,{enter(){const v=sim.v;Common(31*60+40,7,0);v.sc=V(6,-4);v.wheel=0;v.outT=1e9;PackPose(true,0);PackPose(false,0);
   [...JP,...SC].forEach(p=>{if(p.num<=8){p.pos.copy(p.target);p.yaw=Math.atan2(p.face.x-p.pos.x,p.face.z-p.pos.z)}});
@@ -583,8 +583,8 @@ function tickBall(dt){const b=sim.ball;
     b.pos.set(p.pos.x+fx*r,y*1.15+p.lift,p.pos.z+fz*r)}}
 function step(){
   if(sim.done)return;if(sim.bi<0)nextBeat();
-  const b=BEATS[sim.bi];sim.bt+=DT;sim.t+=DT;sim.vt+=DT;REF.arm=null;
-  b.update&&b.update(sim.bt);{const bx=clamp(sim.ball.pos.x,-50,50);Go(AR1,V(bx,36),7,'Auto',0,V(bx,0));Go(AR2,V(bx,-36),7,'Auto',0,V(bx,0))}for(const p of ALL)tickPlayer(p,DT);if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
+  const b=BEATS[sim.bi];sim.bt+=DT;sim.t+=DT;sim.vt+=DT;REF.arm=null;AR1.arm2=AR2.arm2=null;
+  b.update&&b.update(sim.bt);if(sim.v.cs&&(b.name=='convset'||b.name=='convkick')){Go(AR1,V(53.2,3.4),5,'Auto',0,V(0,3.4));Go(AR2,V(53.2,-3.4),5,'Auto',0,V(0,-3.4));if(sim.v.goalUp){AR1.arm2=AR2.arm2={e:Math.PI*.47,r:.15}}}else{const bx=clamp(sim.ball.pos.x,-50,50);Go(AR1,V(bx,36),7,'Auto',0,V(bx,0));Go(AR2,V(bx,-36),7,'Auto',0,V(bx,0))}for(const p of ALL)tickPlayer(p,DT);if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
   if(sim.catcher&&sim.ball.done){Hold(sim.catcher)}
   b.post&&b.post(sim.bt);
   if((sim.cam.type=='close'||sim.cam.type=='tac')&&sim.t>sim.cam.until)sim.cam.type='wide';
@@ -618,6 +618,7 @@ function pose(p,dt){
   if(P=='Knees'){lean=1.0;drop=.36;bob=0;brow=1;look=.2;hp=[v3(-.3,.2,.55),v3(.3,.12,-.15)];fp=[v3(-.25,.1,-.7),v3(.25,.1,-.75)];if(p.place)hp[1]=v3(.35,.12,-1.0)}
   if(P=='Ground'){const u=cl01((sim.t-p.groundT)/.45);lean=lerp(1.05,1.5,u);drop=lerp(.25,.36,u);bob=0;brow=sim.t-p.groundT<.6?2:-1;hp=[v3(-.5,.25,.6),v3(.5,.25,.6)];fp=[v3(-.25,.15,-.95),v3(.25,.18,-1.05)];if(p.place)hp[1]=v3(.38,.15,-1.25)}
   const kt=sim.t-p.kickT;if(kt>=0&&kt<.5){const u=cl01(kt/.45),s2=Math.sin(u*Math.PI);lean=-.12+.1*(1-u);brow=1;fp=[v3(-.22,.1,.05),v3(.22,.1+.75*s2,lerp(-.5,.95,u))];hp=[v3(-.62,.95,.1),v3(.5,.6,-.2)]}
+  if(p.arm2){const e=p.arm2.e,r=p.arm2.r,h=v3(Math.sin(r),0,Math.cos(r));hp[1]=v3(.42,1.0,.05).add(h.multiplyScalar(.85*Math.cos(e))).add(v3(0,.85*Math.sin(e),0))}
   if(p.arm){const e=p.arm.e,r=p.arm.r,h=v3(-Math.sin(r),0,Math.cos(r));hp[0]=v3(-.42,1.0,.05).add(h.multiplyScalar(.85*Math.cos(e))).add(v3(0,.85*Math.sin(e),0))}
   let dy=0;if(p.bt){dy=.45*(p.bt.leg-1);const hy=.52*(p.bt.h-1)*.6;hp.forEach(v=>{if(v.y>.3)v.y+=dy+hy;v.x*=(.8+.2*p.bt.w)});
     if(STYLE>=2){if(p.bt.fw&&spd>2.5&&(P=='Auto'||P=='Carry')){lean+=.1;drop+=.04}
