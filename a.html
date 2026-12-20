@@ -400,53 +400,76 @@ Add('ruck3',3.6,{enter(){const v=sim.v;v.cp3=A(J(13).pos,V(1,0));v.cp3.y=0;Groun
   update(s){const cp=sim.v.cp3;RuckPose(s,cp,1,J(13),J(12),J(7),O(15),O(6),J(9),9);Go(REF,A(cp,V(-1,4.5)),6,0,0,cp);
     [[1,4,-5],[3,4,-7.5],[2,4.5,-10],[4,4,5],[5,4,7.5],[8,4.5,10],[6,3.5,-3],[10,7,13],[11,9,22],[14,9,-19],[15,13,2]].forEach(([n,d,z])=>Go(J(n),V(cp.x-d,clamp(cp.z+z,-32,32)),5.5,n<=8?'Set':'Ready',0,V(cp.x+10,cp.z+z)));
     const zz=[-12,-8,-4,4,8,12,16,-16,-20,20,-24,24];[1,2,3,4,5,7,8,9,10,12,13,11].forEach((n,k)=>Go(O(n),V(cp.x+1.2,cp.z+zz[k]),6,'Ready',0,V(cp.x-20,cp.z)));Go(O(14),V(cp.x+18,cp.z-12),5)}});
+const WAITZ={1:-6,3:2,4:10,5:16,6:22,7:-12,8:6,9:4,11:-20,12:-2,13:12,14:30,15:-10};
+function WaitBehind(cp,spd,frac,skip){for(const p of JP){const n=p.num;let to;
+  if(n==10||n==skip)continue;
+  if(n==2)to=V(cp.x-1.5,Math.min(33,cp.z+27));          // 2番はもうタッチライン側へ（すぐモールの準備）
+  else if(n==9)to=V(cp.x-3.5,cp.z+1.5);
+  else to=V(cp.x-(n<=8?3.2:7.5)-(n%2)*.8,clamp(cp.z+WAITZ[n],-30,32)); // キッカーの後ろで横に広がる（ミスキックならすぐ追える）
+  Go(p,V(lerp(p.pos.x,to.x,frac),lerp(p.pos.z,to.z,frac)),spd,n==2?'Auto':(n<=8&&n%3==0?'Hips':'Auto'),0,n==2?V(cp.x+4,35):V(45,35))}}
 Add('penalty',3.6,{enter(){Term('ペナルティ','ラックで手を使った反則。レフリーの腕は斜め上',3.4);Say('笛！スコットランド6番がラックで手を使いました。レフリーの腕が斜め上、日本のペナルティです。');
   const rp=REF.pos;Cam.Tac(A(rp,V3(-6,4.2,-8)),A(rp,V3(0,1.3,0)),3.6);sim.focus=null},
-  update(s){const cp=sim.v.cp3;Go(REF,REF.pos,2,0,0,A(REF.pos,V(5,-3)));Go(O(6),A(cp,V(3.5,-2)),2.5);Go(J(13),cp,2,s<1.4?'Ground':'Auto');if(s>.8)JP.forEach(p=>{if(p!==J(13)&&p!==J(9)&&p!==J(10)){if(p.num<=8)Go(p,V(Math.min(42,p.pos.x+4),lerp(p.pos.z,24,.25)),1.7,p.num%3==0?'Hips':'Auto',0,V(45,26));else Go(p,A(p.pos,V(1.2,0)),1.4,'Auto')}});if(s>.5)Go(J(10),A(cp,V(-1.5,-.5)),3.5,'Auto',0,cp);if(s>.6)SC.forEach(p=>{if(p!==O(6))Go(p,A(p.pos,V(Math.max(0,cp.x+10-p.pos.x),0)),2.6,'Auto',0,cp)})},post(s){RefArm(-140,-25)}});
+  update(s){const cp=sim.v.cp3;Go(REF,REF.pos,2,0,0,A(REF.pos,V(5,-3)));Go(O(6),A(cp,V(3.5,-2)),2.5);Go(J(13),cp,2,s<1.4?'Ground':'Auto');if(s>.8)WaitBehind(cp,2.4,1,s<1.6?13:0);if(s>.5)Go(J(10),A(cp,V(-1.5,-.5)),3.5,'Auto',0,cp);if(s>.6)SC.forEach(p=>{if(p!==O(6))Go(p,A(p.pos,V(Math.max(0,cp.x+10-p.pos.x),0)),2.6,'Auto',0,cp)})},post(s){RefArm(-140,-25)}});
 Add('choice',4.2,{enter(){Cam.Wide();sim.focus=sim.v.cp3.clone();sim.hud.choice={t:'ペナルティ：日本の選択',o:['A　タッチに蹴ってラインアウト → モール','B　ゴールを狙う（ペナルティゴール 3点）','C　タップからのサインプレー'],sel:-1};
   Say('日本の選択です。ゴール前のラインアウトからモールか、3点か、タップからのサインプレーか。')},
   update(s){const cp=sim.v.cp3;if(s>1.8){sim.hud.choice.sel=0;Say('日本はAを選択。タッチに蹴り、ゴール前のラインアウトからモールを狙います。')}
     SC.forEach(p=>Go(p,A(p.pos,V(Math.max(0,cp.x+10-p.pos.x),0)),3,'Auto',0,cp));
-    JP.forEach(p=>{if(p===J(10))Go(p,A(cp,V(-1.5,-.5)),3,'Auto',0,V(45,35));else if(p.num<=8||p===J(9))Go(p,V(Math.min(cp.x+9,p.pos.x+3),lerp(p.pos.z,26,.02)),2.2,'Auto',0,V(45,26));else Go(p,A(p.pos,V(.6,0)),1.5,'Auto')})}});
+    Go(J(10),A(cp,V(-1.5,-.5)),3,'Auto',0,V(45,35));WaitBehind(cp,2.6,1);
+    if(s>.4&&s<.45)Term('タッチキックの前','味方は全員キッカーの後ろで待つ。FWは横に広がり、ミスキックならすぐ追う。2番はもうタッチライン側へ',3.6);
+    if(s>2.6&&s<2.65)Say('日本の選手は10番の後ろで待ちます。FWは横に広がってミスキックに備え、2番はもうタッチライン側へ動いてラインアウトの準備です。')}});
 Add('touchkick',3.0,{enter(){const cp=sim.v.cp3;sim.hud.choice=null;sim.focus=null;Place(J(10),A(cp,V(-1.5,-.5)),V(45,35));Hold(J(10));
   Kick(A(J(10).pos,V3(0,.6,0)),V3(45.5,1.5,36.5),2.4,12);KickAnim(J(10));Cam.ExtraWide();Term('タッチキック','ペナルティのタッチキックは、マイボールのラインアウト',3);Say('10番がタッチへ。敵陣ゴール前5mのラインアウトになります。')},
-  update(s){JP.forEach(p=>{if(p!==J(10))Go(p,V(Math.min(42,p.pos.x+6),lerp(p.pos.z,24,.3)),5)});SC.forEach(p=>Go(p,V(Math.min(48,p.pos.x+5),lerp(p.pos.z,24,.3)),5));Go(REF,V(40,22),5)}});
-const jl=[1,6,3,5,7,8,4],lz=[29.5,28,26.6,25.2,23.8,22.6,21.2];
-Add('lineout',3.0,{enter(){for(let i=0;i<7;i++){Place(J(jl[i]),V(44.4,lz[i]),V(44.4,40),'Set');Place(O(jl[i]),V(45.6,lz[i]),V(45.6,40),'Set')}
-  Place(J(2),V(45,35.9),V(45,20));Place(O(2),V(46.8,33.2),V(45,26),'Ready');Place(J(9),V(42.2,25.5),V(45,24),'Set');Place(O(9),V(47.8,26.5),V(45,24),'Ready');
+  update(s){JP.forEach(p=>{if(p===J(10))return;if(p===J(2)){Go(p,V(44,34.5),6,'Auto',0,V(45,24));return}
+      if(s<.9)Go(p,A(p.pos,V(2,0)),p.num<=8?6.5:5,'Auto',0,V(45,36));else Go(p,V(Math.min(42,p.pos.x+6),lerp(p.pos.z,24,.3)),5)});SC.forEach(p=>Go(p,V(Math.min(48,p.pos.x+5),lerp(p.pos.z,24,.3)),5));Go(REF,V(40,22),5)}});
+const jl=[1,3,5,7,8,4],lz=[29.5,28,26.6,25.2,23.8,22.6,21.2],ol=[5,4,6,7,8,1];
+Add('lineout',3.0,{enter(){for(let i=0;i<6;i++){Place(J(jl[i]),V(44.4,lz[i]+(i>=3?.4:0)),V(44.4,40),'Set');Place(O(ol[i]),V(45.6,lz[i]+(i>=3?-.5:0)),V(45.6,40),'Set')}
+  Place(J(6),V(42.3,26.3),V(45,24),'Set');Place(O(3),V(47.6,27.4),V(45,24),'Set');
+  Place(J(2),V(45,35.9),V(45,20));Place(O(2),V(46.8,33.2),V(45,26),'Ready');Place(J(9),V(39.8,24.5),V(45,24),'Set');Place(O(9),V(47.8,26.5),V(45,24),'Ready');
   const bz=[14,9,3,-4,-12,-20],jb=[10,12,13,11,14,15];
   for(let i=0;i<6;i++)Place(J(jb[i]),V(34.4-i*.6,bz[i]),V(45,20),'Set');
   Place(O(14),V(49.3,31.5),V(40,28),'Ready');[[10,15],[12,10],[13,4],[11,-4],[15,-12]].forEach(([n,z])=>Place(O(n),V(50.3,z),V(40,20),'Ready'));
   Place(REF,V(42,31),V(45,24));Hold(J(2),true);Cam.Tac(V3(37,5.2,9),V3(46.5,1.8,27),7);sim.focus=V3(45,1,25);
-  Term('ラインアウト','敵陣ゴール前5m。日本ボール',2.6);Say('敵陣ゴール前5mのラインアウト。投げる前に何人かが前後に入れ替わって、どこへ投げるかを読ませません。9番は味方の列の後ろ、スコットランド2番はタッチ際を守ります。')},
-  update(s){if(s>.6&&s<2.4){Go(J(8),s<1.5?V(43.9,24.5):V(44.4,lz[5]),2.4,'Set',0,V(44.4,40));Go(O(8),s<1.5?V(46.1,24.4):V(45.6,lz[5]),2.2,'Set',0,V(45.6,40))}}});
-const LJ=()=>J(8),LF=()=>J(7),LB=()=>J(4);const setRoles=()=>{J(7).liftRole=O(7).liftRole='F';J(4).liftRole=O(4).liftRole='B'};
-Add('throw',2.6,{enter(){setRoles();Kick(V3(45,2.3,35.6),V3(44.4,4.1,22.6),1.0,2.0);sim.catcher=J(8);Cam.Tac(V3(33.5,3.4,22.6),V3(45,2.7,22.6),2.7);
-  Term('リフト','前のリフターはジャンパーのもも、後ろのリフターはお尻を持ち上げる',3);Say('6番目の8番が跳び、7番が前から、4番が後ろから持ち上げます。スコットランドも跳びますが届きません。')},
-  update(s){const j=LJ();Go(j,V(44.4,22.6),2,'Reach',0,V(44.4,40));
-    Go(LF(),V(44.4,23.2),3,'Lifter',0,j.pos);Go(LB(),V(44.4,22.0),3,'Lifter',0,j.pos);
-    Go(O(8),V(45.6,22.6),2,'Reach',0,V(45.6,40));Go(O(7),V(45.6,23.45),3,'Lifter',0,O(8).pos);Go(O(4),V(45.6,21.75),3,'Lifter',0,O(8).pos);
-    if(s>.95){Go(J(2),V(43.4,21.2),6,'Auto',1);Go(J(9),V(42.6,21.4),4,'Set',0,j.pos)}
-    if(s>1.7){[[5,43.6,22.9],[1,43.6,22.2],[3,43.1,23.4],[6,43.1,21.8]].forEach(([n,x,z])=>Go(J(n),V(x,z),4,'Auto',0,V(50,z)));
-      [[5,46.4,23.1],[1,46.4,22.1],[3,46.9,22.6],[6,46.4,24.6],[2,46.4,20.6]].forEach(([n,x,z])=>Go(O(n),V(x,z),4,'Ready',0,V(40,z)))}},
-  post(s){const up=cl01((s-.2)/.3)*(1-cl01((s-1.65)/.45));LJ().lift=up*1.8;LF().liftArm=LB().liftArm=up*1.8;
-    const o=cl01((s-.35)/.3)*(1-cl01((s-1.15)/.35));O(8).lift=o*.9;O(7).liftArm=O(4).liftArm=o*.9;
-    if(s>.55&&s<.6)Say('空中でいったん止まってキャッチ！下ろすあいだに、FWがジャンパーの後ろへ回ってモールを作ります。')}});
-Add('maul',9,{enter(){const v=sim.v;v.maulC=V(44.6,22.6);v.joined=false;v.toHook=false;[J(8),O(8)].forEach(p=>p.lift=0);[J(7),J(4),O(7),O(4)].forEach(p=>p.liftArm=0);
-  Hold(J(8));Cam.Close(3);Term('モール','立ったままボールを持った選手を押し進める。基本はまっすぐ',3);Say('日本がモールを組みます。まっすぐゴールラインへ押します。')},
-  update(s){const v=sim.v,fw=V(1,0),sd=V(0,1),sp=s<1.2?.2:v.joined?1.25:.9;v.maulC.add(M(fw,sp*DT));
+  Term('6プラス（6 men ＋レシーバー）','列に6人、レシーバーの位置にFW（6番）。モールを組むときの最も一般的な並び',3);Say('敵陣ゴール前5mのラインアウト。日本は6人が並び、6番がレシーバーの位置、モールを組む並びです。スコットランドは前3人・後ろ3人の2つのかたまりで競るふり、レシーバー位置の3番は半歩下がって前で取らせてモールを止める構えです。')},
+  update(s){if(s>.6&&s<2.4){Go(J(8),s<1.5?V(43.9,24.5):V(44.4,lz[4]+.4),2.4,'Set',0,V(44.4,40))}
+    const f=cl01((s-1.4)/.25)*(1-cl01((s-2.1)/.3));O(8).lift=f*.7;O(7).liftArm=O(1).liftArm=f*.7;O(7).liftRole='F';O(1).liftRole='B';
+    if(f>0){Go(O(8),O(8).pos,1,'Reach',0,V(45.6,40));Go(O(7),O(7).pos,1,'Lifter',0,O(8).pos);Go(O(1),O(1).pos,1,'Lifter',0,O(8).pos)}
+    if(s>1.45&&s<1.5)Term('上げるふり','スコットランドは跳ぶと見せて、本当は競らずにモールを押し返すつもり',2.4)}});
+const LJ=()=>J(8),LF=()=>J(7),LB=()=>J(4);/* 8番が5番目で跳ぶ、7番が前、4番が後ろ */const setRoles=()=>{J(7).liftRole=O(7).liftRole='F';J(4).liftRole=O(4).liftRole='B'};
+Add('throw',2.5,{enter(){setRoles();Kick(V3(45,2.3,35.6),V3(44.4,4.3,23.9),1.0,2.0);sim.catcher=J(8);Cam.Tac(V3(33.5,3.4,22.6),V3(45,2.7,22.6),2.7);
+  Term('リフト','前のリフターはジャンパーのもも、後ろのリフターはお尻を持ち上げる',3);Say('5番目の8番が高く跳び、7番が前から、4番が後ろから持ち上げます。スコットランドは競りません。')},
+  update(s){const j=LJ();Go(j,V(44.4,23.9),2,'Reach',0,V(44.4,40));
+    Go(LF(),V(44.4,24.5),3,'Lifter',0,j.pos);Go(LB(),V(44.4,23.3),3,'Lifter',0,j.pos);
+    // 跳んでいる間に後ろの選手がパックの準備（着地前）
+    if(s>.7){[[5,43.7,24.2],[1,43.6,23.5],[3,43.0,24.6],[6,43.0,23.2]].forEach(([n,x,z])=>Go(J(n),V(x,z),4.5,'Set',0,V(50,z)))}
+    if(s>.95){Go(J(2),V(42.4,23.9),6,'Auto',1);Go(J(9),V(41.3,22.6),4,'Set',0,j.pos)}
+    // スコットランド：競らずに、着地に合わせて押し返す準備。最初に止めるのはレシーバー位置の3番
+    Go(O(3),V(46.2,24.3),3.5,'Ready',0,j.pos);Go(O(8),V(45.9,23.4),2,'Ready',0,j.pos);[[5,46.6,24.9],[4,46.6,23.6],[7,46.9,24.4],[6,47.0,25.6],[1,46.9,22.8]].forEach(([n,x,z])=>Go(O(n),V(x,z),3,'Ready',0,j.pos));
+    if(s>.9&&s<.95)Term('着地の前に準備','ジャンパーがゆっくり下りる間に、後ろの選手がパックの形を作る。着地と同時に押す',3)},
+  post(s){const up=cl01((s-.2)/.3)*(1-Math.pow(cl01((s-1.35)/.95),1.6));LJ().lift=up*2.05;LF().liftArm=LB().liftArm=up*2.05;
+    O(8).lift=0;O(7).liftArm=O(1).liftArm=0;
+    if(s>.55&&s<.6)Say('高い！空中でいったん止まってキャッチ。ゆっくり下ろすあいだに、後ろの選手がもうパックを組む準備をしています。')}});
+Add('maul',11,{enter(){const v=sim.v;v.maulC=V(44.6,23.9);v.joined=false;v.toHook=false;v.ang=0;[J(8),O(8)].forEach(p=>p.lift=0);[J(7),J(4),O(7),O(1)].forEach(p=>p.liftArm=0);
+  Hold(J(8));Cam.Close(3);Term('モール','着地と同時に後ろの3人が押す。前の2人（リフター）は半身で低く、相手の押しを受けて足をかく',3.4);Say('着地と同時に日本がモール。前のリフター2人が半身で低く構え、後ろが押します。スコットランドは3番がまず止めに来ます。')},
+  update(s){const v=sim.v;
+    // 回るとき：片側が前に出すぎず、反対側が上がるのを待って面をそろえる
+    const tA=s>3.2&&s<6.6?.28*Math.sin(Math.PI*(s-3.2)/3.4):0;v.ang=tA;const fw=V(Math.cos(tA),-Math.sin(tA)),sd=V(Math.sin(tA),Math.cos(tA));
+    const oIn=[3,5,4,8,7,1].filter((n,k)=>s>.15+k*.45).length;   // 守りの人数は時間とともに増える
+    const sp=s<.8?.15:(v.joined?.8:.55)*(1.15-oIn*.07);v.maulC.add(M(fw,sp*DT));
     const c=v.maulC,face=A(c,M(fw,6));
-    if(!v.toHook&&s>1.8&&D2(J(2).pos,A(c,M(fw,-2)))<1.2){v.toHook=true;Hold(J(2));Say('ボールはモールの最後尾、2番へ。');Term('最後尾は2番','スローを入れた2番が後ろに回ってボールを持つ',2.6)}
-    if(!v.joined&&c.x>46.3){v.joined=true;Term('ラインアウトが終わった','モールが前に進んだので、バックスも加われる',3.2);Say('モールが前に進み、ラインアウトが終わりました。ここからはバックスも加われます。12番・13番が入ります！')}
-    const jo={8:[.6,0],7:[.4,.75],4:[.4,-.75],5:[-.4,.9],1:[-.4,-.9],3:[-1.1,.35],6:[-1.1,-.35],2:[-2,0]};
-    for(const n in jo){const [a,b]=jo[n];Go(J(+n),A(A(c,M(fw,a)),M(sd,b)),+n==2&&!v.toHook?6:3,(+n==2&&D2(J(2).pos,c)>2.8)?'Auto':'Bind',0,face)}
+    if(!v.toHook&&s>2.0&&D2(J(2).pos,A(c,M(fw,-2)))<1.3){v.toHook=true;Hold(J(2));Say('ボールはモールの最後尾、2番へ。慌てずじわじわ押します。');Term('最後尾は2番','スローを入れた2番が後ろに回ってボールを持つ',2.6)}
+    if(!v.joined&&c.x>46.4){v.joined=true;Term('ラインアウトが終わった','全員の足がラインアウトの中央の線を越えた。バックスも加われる',3.2);Say('モールが前に進み、ラインアウトが終わりました。12番・13番が加わります！')}
+    if(s>3.3&&s<3.35)Term('回るときは待つ','モールが回るとき、外側の選手は前に出すぎず、内側が上がるのを待って面をそろえる',3.4);
+    const wait=tA>.05?.45:0;   // 回転の外側（+側）の後ろは少し待つ
+    const jo={8:[.6,0],7:[.45,.7],4:[.45,-.7],5:[-.45,.85],1:[-.45,-.85],3:[-1.15,.35],6:[-1.15,-.35],2:[-2,0]};
+    for(const n in jo){let [a,b]=jo[n];if(b>0&&a<0)a-=wait;Go(J(+n),A(A(c,M(fw,a)),M(sd,b)),+n==2&&!v.toHook?6:3,(+n==2&&D2(J(2).pos,c)>2.8)?'Auto':'Bind',0,face)}
     Go(J(9),A(A(c,M(fw,-3.4)),M(sd,.8)),4,'Set',0,c);
-    if(v.joined){Go(J(12),A(A(c,M(fw,-1.7)),M(sd,.75)),7,D2(J(12).pos,c)<3?'Bind':'Auto',0,face);Go(J(13),A(A(c,M(fw,-1.7)),M(sd,-.75)),7,D2(J(13).pos,c)<3?'Bind':'Auto',0,face)}
-    const all=c.x>49.2,oo={4:[1.4,0],5:[1.5,.8],1:[1.5,-.8],3:[2.1,.4],7:[2.1,-.4],8:[2.6,0]};
-    for(const n in oo){const [a,b]=oo[n];Go(O(+n),A(A(c,M(fw,a)),M(sd,b)),3,'Bind',0,A(c,M(fw,-6)))}
-    if(all){Go(O(2),A(c,V(1.3,1.5)),5,'Bind',0,A(c,M(fw,-6)));Go(O(6),A(c,V(1.3,-1.5)),5,'Bind',0,A(c,M(fw,-6)))}
-    else{Go(O(2),A(c,V(3.0,2.3)),5,'Ready',0,A(c,M(fw,-6)));Go(O(6),A(c,V(3.0,-2.3)),5,'Ready',0,A(c,M(fw,-6)))}
-    if(s>.6&&s<.65)Term('モールの脇','全員入ると脇を走られる。両脇にFWが1人ずつ、自分たちの最後尾の足の位置に立つ（前に出るとオフサイド）',3.4);
+    if(v.joined){Go(J(12),A(A(c,M(fw,-1.8)),M(sd,.75)),7,D2(J(12).pos,c)<3?'Bind':'Auto',0,face);Go(J(13),A(A(c,M(fw,-1.8)),M(sd,-.75)),7,D2(J(13).pos,c)<3?'Bind':'Auto',0,face)}
+    if(s>4.2&&!v.cc1){v.cc1=1;Cam.Close(3.2)}if(s>7.6&&!v.cc2){v.cc2=1;Cam.Close(3.5)}
+    const back=A(c,M(fw,-6)),all=c.x>49.2,oo={3:[1.3,0],5:[1.4,.8],4:[1.4,-.8],8:[2.0,.4],7:[2.0,-.4],1:[2.6,0]};
+    [3,5,4,8,7,1].forEach((n,k)=>{const [a,b]=oo[n];if(k<oIn)Go(O(n),A(A(c,M(fw,a)),M(sd,b)),4,'Bind',0,back);else Go(O(n),A(A(c,M(fw,a+1.2)),M(sd,b*1.6)),3.5,'Ready',0,c)});
+    if(all){Go(O(2),A(c,V(1.3,1.5)),5,'Bind',0,back);Go(O(6),A(c,V(1.3,-1.5)),5,'Bind',0,back)}
+    else{Go(O(2),A(c,V(3.0,2.3)),5,'Ready',0,back);Go(O(6),A(c,V(3.0,-2.3)),5,'Ready',0,back)}
+    if(s>1.4&&s<1.45)Term('守りの人数','スコットランドは3番が止め、時間とともに人数を足す。両脇の2人はモールの脇を守る（最後尾の足より前に出るとオフサイド）',3.6);
     Go(O(9),A(c,V(3.2,-1.6)),4,'Ready',0,c);Go(O(14),V(Math.max(c.x+3,49.3),31),4,'Ready',0,c);
     Go(REF,A(A(c,M(sd,4)),M(fw,-1)),3,0,0,c);sim.focus=A(c,V3(0,1,0))},
   until:s=>sim.v.maulC.x>50.6});
