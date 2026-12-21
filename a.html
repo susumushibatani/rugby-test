@@ -80,6 +80,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #f5a524;outline-offse
   <button id="play" class="on">一時停止</button>
   <button id="again">最初から</button>
   <button id="slow">スロー</button>
+  <button id="snd">音：オフ</button>
   <button id="cam">カメラ：中継</button>
   <input id="tl" type="range" min="0" max="100" step="0.05" value="0" aria-label="時間">
   <span id="tt">0.0秒</span>
@@ -233,6 +234,33 @@ const dust=[];for(let i=0;i<14;i++){const d=new T.Mesh(new T.SphereGeometry(.25,
 const V=(x,z)=>new T.Vector3(x,0,z), V3=(x,y,z)=>new T.Vector3(x,y,z);
 const A=(a,b)=>a.clone().add(b), M=(a,k)=>a.clone().multiplyScalar(k), D2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const lerp=(a,b,u)=>a+(b-a)*u, cl01=x=>Math.max(0,Math.min(1,x)), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+// ---------- 音：出来事が音になる（Web Audio、音源ファイルなし） ----------
+let actx=null,amaster=null,anoise=null,sndOn=false,audioT=0,aStep=[0,0],aQuick=0;
+const SFX=(k,o)=>{if(STYLE<2)return;(sim.sfx||(sim.sfx=[])).push(Object.assign({t:sim.t,k},o||{}))};
+function aInit(){if(actx)return;actx=new (window.AudioContext||window.webkitAudioContext)();amaster=actx.createGain();amaster.gain.value=.7;const c=actx.createDynamicsCompressor();amaster.connect(c);c.connect(actx.destination);
+  anoise=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const d=anoise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+function aEnv(g,t,a,pk,dc){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dc)}
+function aDrum(t,f0,f1,dc,vol){const o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dc);aEnv(g,t,.003,vol,dc);o.connect(g);g.connect(amaster);o.start(t);o.stop(t+dc+.05)}
+function aNoise(t,dc,vol,hp,lp){const s=actx.createBufferSource();s.buffer=anoise;const h=actx.createBiquadFilter();h.type='highpass';h.frequency.value=hp;const l=actx.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;const g=actx.createGain();aEnv(g,t,.002,vol,dc);s.connect(h);h.connect(l);l.connect(g);g.connect(amaster);s.start(t);s.stop(t+dc+.05)}
+function aTone(t,f,dc,vol,type){const o=actx.createOscillator(),g=actx.createGain();o.type=type||'triangle';o.frequency.value=f;aEnv(g,t,.005,vol,dc);o.connect(g);g.connect(amaster);o.start(t);o.stop(t+dc+.05)}
+function aSweep(t,dur,vol){const s=actx.createBufferSource();s.buffer=anoise;s.loop=true;const f=actx.createBiquadFilter();f.type='bandpass';f.Q.value=3;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(3000,t+dur*.5);f.frequency.exponentialRampToValueAtTime(300,t+dur);const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.4);g.gain.linearRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(amaster);s.start(t);s.stop(t+dur+.05)}
+function aWhistle(t,dur){const o=actx.createOscillator(),l=actx.createOscillator(),lg=actx.createGain(),g=actx.createGain();o.frequency.value=2600;l.frequency.value=28;lg.gain.value=120;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.1,t+.02);g.gain.setValueAtTime(.1,t+dur);g.gain.linearRampToValueAtTime(.0001,t+dur+.05);o.connect(g);g.connect(amaster);o.start(t);l.start(t);o.stop(t+dur+.1);l.stop(t+dur+.1)}
+function aCrowd(t,dur,vol){const s=actx.createBufferSource();s.buffer=anoise;s.loop=true;const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.7;const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.3);g.gain.linearRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(amaster);s.start(t);s.stop(t+dur+.05)}
+const ASC=[[0,2,4,7,9,12,14,16],[0,3,5,7,10,12,15,17]],AROOT=[220,196];
+const aNf=(tm,i)=>AROOT[tm]*Math.pow(2,ASC[tm][((i%8)+8)%8]/12);
+const HIT={'ドカン！':[95,30,.55,1],'ガツン！':[150,55,.22,.9],'ズドン！':[105,34,.45,.95],'バチン！':[220,90,.12,.7],'ドスン！':[90,32,.6,.9]};
+function aPlay(e){const t=actx.currentTime+.01,tm=e.team||0;
+  switch(e.k){
+  case 'hit':{const h=HIT[e.w]||[120,40,.35,.85];aDrum(t,h[0],h[1],h[2],h[3]);aNoise(t,.06,.18,600,4000);if(e.w=='ガツン！'||e.w=='バチン！')aNoise(t,.05,.25,2500,12000);break}
+  case 'pass':{aNoise(t,.05,.2,6000,16000);aTone(t,aNf(tm,aStep[tm]++),.18,.12);if(e.out){aNoise(t,.12,.3,1800,9000);aDrum(t,200,120,.08,.35)}break}
+  case 'kick':{aDrum(t,160,70,.1,.6);aSweep(t,Math.min(2.4,e.T||1),.1);break}
+  case 'catch':{aTone(t,aNf(tm,aStep[tm]+4),.22,.1,'sine');break}
+  case 'try':{aDrum(t,90,30,.8,1);[0,2,4].forEach(i=>aTone(t,aNf(tm,i)/2,2.2,.1,'sine'));[0,2,4,7].forEach((i,k)=>aTone(t+k*.22,aNf(tm,i+5),.6,.14,'sawtooth'));aCrowd(t,3.4,.32);aStep[tm]=0;break}
+  case 'goal':{aTone(t,aNf(tm,7),.6,.15);aTone(t,aNf(tm,4),.6,.1);aCrowd(t,2,.2);break}
+  case 'whistle':aWhistle(t,e.d||.35);break;
+  case 'break':{for(let i=0;i<6;i++)aTone(t+i*.12,aNf(tm,aStep[tm]+i),.25,.14,'sawtooth');aStep[tm]+=6;aCrowd(t,1.6,.15);break}}}
+function sfxPlay(){if(!sndOn||!actx||!playing){audioT=sim.t;return}for(const e of (sim.sfx||[]))if(e.t>audioT&&e.t<=sim.t)aPlay(e);audioT=sim.t}
 const DT=1/60;
 let sim;   // 進行の状態（シークのたびに作り直す）
 function freshSim(){return{t:0,vt:0,bi:-1,bt:0,done:false,catcher:null,focus:null,clockStart:0,home:0,away:0,beatStart:{},
@@ -243,22 +271,22 @@ function resetPlayer(p){p.place=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Au
 function Place(p,pos,face,pose){resetPlayer(p);p.pos.set(pos.x,0,pos.z);p.target.copy(p.pos);p.pose=pose||'Auto';p.face=face.clone();p.yaw=Math.atan2(face.x-pos.x,face.z-pos.z)}
 function Go(p,to,speed,pose,sprint,face){p.target.set(clamp(to.x,-57,57),0,clamp(to.z,-34,34));p.max=speed;p.sprint=!!sprint;p.pose=pose||'Auto';p.face=face?face.clone():null}
 const B=()=>sim.ball;
-function Kick(s,e,time,peak){Object.assign(sim.ball,{mode:'flight',holder:null,done:false,up:false,f:{s:s.clone(),e:e.clone(),T:time,peak,t:0}})}
+function Kick(s,e,time,peak){SFX('kick',{T:time});Object.assign(sim.ball,{mode:'flight',holder:null,done:false,up:false,f:{s:s.clone(),e:e.clone(),T:time,peak,t:0}})}
 function Hold(p,high){Object.assign(sim.ball,{mode:'held',holder:p,done:true,up:false});p.high=!!high;sim.catcher=null}
 function Ground(pos,up){Object.assign(sim.ball,{mode:'ground',holder:null,done:true,up:!!up});sim.ball.pos.copy(pos)}
 function Throw(from,to,time,peak=.5,lead=0){const st=from?A(from.pos,V3(0,1,0)):B().pos.clone();
-  const aim=A(A(to.pos,M(to.vel,time)),V3(lead,1.15,0));Kick(st,aim,time,peak);sim.ball.f.home=true;sim.catcher=to}
-const Say=s=>sim.hud.say=s, Term=(a,b,s=3)=>sim.hud.term={a,b,until:sim.t+s};
-const Score=(h,a)=>{sim.home=h;sim.away=a};
-const Big=(a,b)=>sim.hud.big={a,b,until:sim.t+2.8};
+  const aim=A(A(to.pos,M(to.vel,time)),V3(lead,1.15,0));Kick(st,aim,time,peak);sim.ball.f.home=true;sim.catcher=to;if(sim.sfx&&sim.sfx.length&&sim.sfx[sim.sfx.length-1].k=='kick')sim.sfx.pop();SFX('pass',{team:to.team=='S'?1:0,out:!!from&&from.num==9})}
+const Say=s=>sim.hud.say=s, Term=(a,b,s=3)=>{if(/ペナルティ|反則|ノックオン|レッド/.test(a))SFX('whistle');if(/ラインブレイク/.test(a))SFX('break');sim.hud.term={a,b,until:sim.t+s}};
+const Score=(h,a)=>{const dh=h-sim.home,da=a-sim.away,d=dh||da,tm=dh?0:1;if(d>=5)SFX('try',{team:tm});else if(d>0)SFX('goal',{team:tm});sim.home=h;sim.away=a};
+const Big=(a,b)=>{if(a=='TRY!')SFX('whistle',{d:.6});sim.hud.big={a,b,until:sim.t+2.8}};
 const Cut=(p,label,d=1.3)=>sim.hud.cut={p,label,until:sim.t+d};
-const Pow=(pos,w)=>sim.hud.pow={at:sim.t+(STYLE>=1?.28:0),pos:pos.clone(),w:STYLE>=1&&w||'ドン！'};
+let Pow=(pos,w)=>sim.hud.pow={at:sim.t+(STYLE>=1?.28:0),pos:pos.clone(),w:STYLE>=1&&w||'ドン！'};const _Pow=Pow;Pow=(pos,w)=>{_Pow(pos,w);SFX('hit',{t:sim.hud.pow.at,w:sim.hud.pow.w})};
 const KickAnim=p=>p.kickT=sim.t;
 const Cam={Wide(){sim.cam.type='wide'},ExtraWide(){sim.cam.type='xwide'},
   Close(d){Object.assign(sim.cam,{type:'close',until:sim.t+d,seq:sim.cam.seq+1})},
   Tac(pos,look,d){Object.assign(sim.cam,{type:'tac',pos:pos.clone(),look:look.clone(),until:sim.t+d,seq:sim.cam.seq+1})}};
 const RefArm=(pitch,roll)=>REF.arm={e:(-pitch-90)*Math.PI/180,r:(Math.abs(roll)+20)*Math.PI/180};
-function Common(clock,h,a){for(const p of ALL)resetPlayer(p);Place(AR1,V(0,36),V(0,0));Place(AR2,V(0,-36),V(0,0));sim.clockStart=clock;sim.vt=0;Score(h,a);
+function Common(clock,h,a){for(const p of ALL)resetPlayer(p);Place(AR1,V(0,36),V(0,0));Place(AR2,V(0,-36),V(0,0));sim.clockStart=clock;sim.vt=0;sim.home=h;sim.away=a;
   Object.assign(sim.hud,{choice:null,shot:null,term:null,big:null,cut:null});sim.focus=null;Cam.Wide();sim.cam.seq++}
 
 // ---------- 台本の部品（Unity版 v10 と同じ考え方） ----------
@@ -684,7 +712,7 @@ function render(){R.setScissorTest(false);R.setViewport(0,0,stage.clientWidth,st
     R.setScissorTest(true);R.setScissor(x,y,w,h);R.setViewport(x,y,w,h);R.render(S,cam2);R.setScissorTest(false)}}
 
 // ---------- 操作 ----------
-function runTo(to){sim=freshSim();for(const p of ALL){resetPlayer(p);p.stride=p.num*.7;p.dirt=0}while(!sim.done&&sim.t<to-1e-6)step();syncMeshes(1);placeCam(0,true);powAt=sim.hud.pow?sim.hud.pow.at:-1}
+function runTo(to){sim=freshSim();for(const p of ALL){resetPlayer(p);p.stride=p.num*.7;p.dirt=0}while(!sim.done&&sim.t<to-1e-6)step();syncMeshes(1);placeCam(0,true);powAt=sim.hud.pow?sim.hud.pow.at:-1;audioT=sim.t}
 // 全体の長さと場面の頭を先に計算
 runTo(1e9);const TOTAL=sim.t,STARTS=Object.assign({},sim.beatStart);
 const tl=$('tl'),tt=$('tt'),playB=$('play'),slowB=$('slow'),camB=$('cam');tl.max=TOTAL.toFixed(2);
@@ -695,13 +723,14 @@ playB.onclick=()=>{if(sim.done)runTo(0);setPlay(!playing)};
 $('again').onclick=()=>{runTo(0);setPlay(true)};
 slowB.onclick=()=>{speed=speed==1?.4:1;slowB.classList.toggle('on',speed<1)};
 camB.onclick=()=>{camMode=camMode=='tv'?'top':'tv';camB.textContent=camMode=='tv'?'カメラ：中継':'カメラ：上から';placeCam(0,true)};
+{const sb=$('snd');if(STYLE<2)sb.style.display='none';sb.onclick=()=>{aInit();if(actx.state=='suspended')actx.resume();sndOn=!sndOn;sb.textContent=sndOn?'音：オン':'音：オフ';sb.classList.toggle('on',sndOn);audioT=sim.t}}
 tl.oninput=()=>{runTo(+tl.value);setPlay(false)};
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)speed=.6;
 runTo(0);
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(playing&&!sim.done){acc+=dt*speed;while(acc>=DT){step();acc-=DT}tl.value=sim.t}
   if(sim.done&&playing)setPlay(false);
-  syncMeshes(Math.max(.001,dt*speed));placeCam(dt*speed,false);tt.textContent=sim.t.toFixed(1)+'秒';hud();render();fpsTick();requestAnimationFrame(loop)}
+  sfxPlay();syncMeshes(Math.max(.001,dt*speed));placeCam(dt*speed,false);tt.textContent=sim.t.toFixed(1)+'秒';hud();render();fpsTick();requestAnimationFrame(loop)}
 const fpsEl=document.createElement('div');fpsEl.style.cssText='position:fixed;right:6px;bottom:6px;z-index:99;background:rgba(0,0,0,.6);color:#fff;font:12px sans-serif;padding:2px 6px;border-radius:4px;pointer-events:none';document.body.appendChild(fpsEl);let fpsN=0,fpsT=performance.now(),fpsMin=999;function fpsTick(){fpsN++;const n=performance.now();if(n-fpsT>=1000){const f=Math.round(fpsN*1000/(n-fpsT));if(sim.t>2)fpsMin=Math.min(fpsMin,f);fpsEl.textContent='なめらかさ '+f+' fps（最低 '+(fpsMin==999?'-':fpsMin)+'）';fpsN=0;fpsT=n}}
 requestAnimationFrame(loop);
 window.__dbg={get sim(){return sim},TOTAL,STARTS,runTo,ALL,BEATS};
