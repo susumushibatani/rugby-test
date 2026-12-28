@@ -361,39 +361,39 @@ const DEFR=[[1,1.2,1.2],[3,1.2,-1],[2,1.6,2.6],[4,1.8,-2.6],[5,2,4.3],[6,2.2,-4.
 const ATTB=[[10,-4.5,-3.2],[12,-6.5,-8.8],[15,-8.5,-14],[14,-10,-19.5],[13,-6,11],[11,-8,18]];
 function Pan(pos,look,fov){Object.assign(sim.cam,{type:'tac',pos,look,until:sim.t+30,fov:fov||sim.cam.fov||0})}
 function PgSet(title,sub,clock,h,a){sim.v={};sim.catcher=null;Common(clock,h,a);REF.arm2=null;const v=sim.v;v.r=R1.clone();
-  Place(J(5),V(R1.x-.2,R1.y),V(60,R1.y),'Ground');[[6,-.8,-.6],[7,-.8,.6]].forEach(([n,a,b])=>Place(J(n),V(R1.x+a,R1.y+b),V(60,R1.y),'Bind'));
-  Place(J(9),V(R1.x-1.4,R1.y-1),V(R1.x,R1.y),'ScrumHalf');Place(J(1),V(R1.x-2.2,R1.y+.6),V(R1.x,R1.y),'Set');Place(J(3),V(R1.x-3.4,R1.y-.4),V(R1.x,R1.y),'Set');
-  [[2,-3.6,2.4],[4,-4.5,-2.2],[8,-5,3.6]].forEach(([n,a,b])=>Place(J(n),V(R1.x+a,R1.y+b),V(R1.x,R1.y),'Set'));
-  ATTB.forEach(([n,a,b])=>Place(J(n),V(R1.x+a,R1.y+b),V(60,R1.y+b),'Set'));
-  DEFR.forEach(([n,a,b])=>Place(O(n),V(Math.min(50.2,R1.x+a),R1.y+b),V(R1.x,R1.y),'Ready'));
-  Ground(V3(R1.x-.9,.15,R1.y));Place(REF,V(R1.x-1,R1.y+5),V(R1.x,R1.y));v.a1=50.4;v.a2=50.4;Place(AR1,V(50.4,36.5),V(50.4,0));Place(AR2,V(50.4,-36.5),V(50.4,0));
-  CamPg();sim.focus=V3(R1.x,0,R1.y);Term(title,sub,3.2)}
+  Place(J(5),V(R1.x-.2,R1.z),V(60,R1.z),'Ground');[[6,-.8,-.6],[7,-.8,.6]].forEach(([n,a,b])=>Place(J(n),V(R1.x+a,R1.z+b),V(60,R1.z),'Bind'));
+  Place(J(9),V(R1.x-1.4,R1.z-1),V(R1.x,R1.z),'ScrumHalf');Place(J(1),V(R1.x-2.2,R1.z+.6),V(R1.x,R1.z),'Set');Place(J(3),V(R1.x-3.4,R1.z-.4),V(R1.x,R1.z),'Set');
+  [[2,-3.6,2.4],[4,-4.5,-2.2],[8,-5,3.6]].forEach(([n,a,b])=>Place(J(n),V(R1.x+a,R1.z+b),V(R1.x,R1.z),'Set'));
+  ATTB.forEach(([n,a,b])=>Place(J(n),V(R1.x+a,R1.z+b),V(60,R1.z+b),'Set'));
+  DEFR.forEach(([n,a,b])=>Place(O(n),V(Math.min(50.2,R1.x+a),R1.z+b),V(R1.x,R1.z),'Ready'));
+  Ground(V3(R1.x-.9,.15,R1.z));Place(REF,V(R1.x-1,R1.z+5),V(R1.x,R1.z));v.a1=50.4;v.a2=50.4;Place(AR1,V(50.4,36.5),V(50.4,0));Place(AR2,V(50.4,-36.5),V(50.4,0));
+  CamPg();sim.focus=V3(R1.x,0,R1.z);Term(title,sub,3.2)}
 // 中継の寄り（ゴール前の近場）と引き（メインスタンドの高い位置）
 function CamPg(d=8){Cam.Tac(V3(39,7,-15),V3(47.5,.5,3),d,30)}
 function CamWide(){const b=B().pos;Pan(V3(b.x-17,17,-39),V3(b.x+7,0,b.z*.4),34)}
 const Ana=(a,b)=>{Term('アナリスト：'+a,b,4.8)};
 // 守り：近場に人を集める（fold=寄る強さ）。外の守りは内へ寄る
-function DefFold(r,fold,stay){DEFR.forEach(([n,a,b])=>{const keep=stay&&[12,11,14,13].includes(n);const z=keep?r.y+b:r.y+b*(1-fold*(Math.abs(b)>8?.55:.3));Go(O(n),V(Math.min(50.2,r.x+a),z),4,'Ready',0,r)})}
-function AttShape(r,sp){ATTB.forEach(([n,a,b])=>Go(J(n),V(r.x+a,r.y+b),sp,'Set',0,V(60,r.y+b)))}
+function DefFold(r,fold,stay){DEFR.forEach(([n,a,b])=>{const keep=stay&&[12,11,14,13].includes(n);const z=keep?r.z+b:r.z+b*(1-fold*(Math.abs(b)>8?.55:.3));Go(O(n),V(Math.min(50.2,r.x+a),z),4,'Ready',0,r)})}
+function AttShape(r,sp){ATTB.forEach(([n,a,b])=>Go(J(n),V(r.x+a,r.z+b),sp,'Set',0,V(60,r.z+b)))}
 // ピック&ゴー：p が拾ってラックの前へ、低く当たる
-function PickGo(s,p,from,to,fold,stay){Go(p,s<.3?A(from,V(-.7,0)):to,s<.3?3:3.6,s<.3?'Auto':'Carry',0,V(60,to.y));
+function PickGo(s,p,from,to,fold,stay){Go(p,s<.3?A(from,V(-.7,0)):to,s<.3?3:3.6,s<.3?'Auto':'Carry',0,V(60,to.z));
   Go(J(9),A(to,V(-1.6,-1.2)),4,'Ready',0,to);DefFold(to,fold,stay);AttShape(to,2.2);
-  [[2,-1.2,.7],[4,-1.4,-.7],[8,-2.6,1.6],[6,-3,-1.6],[7,-3.6,3.2]].forEach(([n,a,b])=>{if(J(n)!==p)Go(J(n),V(to.x+a,to.y+b),4,s>.9?'Bind':'Auto',0,V(60,to.y))});
-  Go(REF,V(to.x-1,to.y+5),3,0,0,to)}
+  [[2,-1.2,.7],[4,-1.4,-.7],[8,-2.6,1.6],[6,-3,-1.6],[7,-3.6,3.2]].forEach(([n,a,b])=>{if(J(n)!==p)Go(J(n),V(to.x+a,to.z+b),4,s>.9?'Bind':'Auto',0,V(60,to.z))});
+  Go(REF,V(to.x-1,to.z+5),3,0,0,to)}
 
 // ===== うまくいく例 =====
 Add('t1set',1.6,{enter(){PgSet('ゴール前で寄せて大外','攻め側。モールからピック&ゴーを重ねて、ゴールまで約3m',10*60+50,0,0);Say('ゴール前。モールの後、FWが近場を何度も突きます。')},update(s){DefFold(R1,0,false);AttShape(R1,1.5)}});
 Add('t1pg1',2.4,{enter(){Hold(J(1));Say('1番が拾って低く当たる。');Term('近場に寄せる','ピック&ゴーで、守りをラックの周りに集める',2.6)},update(s){PickGo(s,J(1),R1,V(47.6,4.4),.5,false)}});
 Add('t1rk1',1.4,{enter(){Ground(V3(47.2,.15,4.4))},update(s){Go(J(1),V(47.6,4.4),1,'Ground',0,V(60,4.4));DefFold(V(47.6,4.4),.8,false);AttShape(V(47.6,4.4),2);Go(J(9),V(46.1,3.4),3,'ScrumHalf',0,V(47.6,4.4));Go(J(3),V(46.2,5.2),3,'Set',0,V(48,4))}});
 Add('t1pg2',2.2,{enter(){Hold(J(3));Say('3番がもう一度。守りはさらに近場へ寄ります。')},update(s){PickGo(s,J(3),V(47.2,4.4),R2,1,false);Go(J(1),V(47.6,4.4),1,'Ground',0,V(60,4.4))}});
-Add('t1rk2',1.2,{enter(){Ground(V3(R2.x-.6,.15,R2.y));Term('外が余った','守りがラックの周りに集まり、手前の外は守り2人に攻め3人',2.6)},update(s){Go(J(3),R2,1,'Ground',0,V(60,R2.y));DefFold(R2,1,false);AttShape(R2,2.5);Go(J(9),V(R2.x-1.5,R2.y-.9),3,'ScrumHalf',0,R2)}});
+Add('t1rk2',1.2,{enter(){Ground(V3(R2.x-.6,.15,R2.z));Term('外が余った','守りがラックの周りに集まり、手前の外は守り2人に攻め3人',2.6)},update(s){Go(J(3),R2,1,'Ground',0,V(60,R2.z));DefFold(R2,1,false);AttShape(R2,2.5);Go(J(9),V(R2.x-1.5,R2.z-.9),3,'ScrumHalf',0,R2)}});
 // 9番から手前へ：10番→12番→15番→14番
-function Spread(k,stay){const r=R2;Go(J(3),R2,1,'Ground',0,V(60,R2.y));DefFold(r,1,stay);
+function Spread(k,stay){const r=R2;Go(J(3),R2,1,'Ground',0,V(60,R2.z));DefFold(r,1,stay);
   const run=[[10,43.2,-3.2],[12,41.4,-8.8],[15,39.8,-14.6],[14,38.4,-20.6]];run.forEach(([n,x,z],i)=>{const p=J(n);if(sim.ball.mode=='held'&&sim.ball.holder===p)return;Go(p,V(x+k*1.4,z-k*.6),5.5,'HandsUp',1,V(60,z))});
   [[11,9],[14,3],[12,6],[13,8]].forEach(([n,d])=>{});
   // 外の守り：寄っていた12番・11番があわてて外へ
   const b=B().pos;[[12,-6],[11,-2.5],[15,-4]].forEach(([n,dz])=>Go(O(n),V(Math.min(50.2,b.x+4.5),Math.max(-33,b.z+dz)),stay?6.2:5,'Ready',1,b));
-  Go(REF,V(r.x-3,r.y-3),4,0,0,r);[1,2,4,5,6,7,8].forEach((n,i)=>Go(J(n),V(r.x-2-i*.6,r.y-2-i*1.6),3.5,'Auto',0,b));CamWide()}
+  Go(REF,V(r.x-3,r.z-3),4,0,0,r);[1,2,4,5,6,7,8].forEach((n,i)=>Go(J(n),V(r.x-2-i*.6,r.z-2-i*1.6),3.5,'Auto',0,b));CamWide()}
 Add('t1p1',.7,{enter(){Hold(J(9));Throw(J(9),J(10),.4,.15);Say('9番から手前へ回す！')},update(s){Spread(0,false)}});
 Add('t1p2',.7,{enter(){Hold(J(10));Throw(J(10),J(12),.42,.15)},update(s){Spread(.5,false)}});
 Add('t1p3',.75,{enter(){Hold(J(12));Throw(J(12),J(15),.45,.2)},update(s){Spread(1,false)}});
@@ -408,7 +408,7 @@ Add('r1set',.6,{enter(){PgSet('リプレイ（スロー）','ゴール裏から�
 Add('r1pg1',2.4,{slow:.6,enter(){Hold(J(1));Term('①近場を突く','1番・3番が続けて低く当たる',2.4)},update(s){PickGo(s,J(1),R1,V(47.6,4.4),.5,false)}});
 Add('r1rk1',1.4,{slow:.6,enter(){Ground(V3(47.2,.15,4.4))},update(s){Go(J(1),V(47.6,4.4),1,'Ground',0,V(60,4.4));DefFold(V(47.6,4.4),.8,false);AttShape(V(47.6,4.4),2);Go(J(9),V(46.1,3.4),3,'ScrumHalf',0,V(47.6,4.4));Go(J(3),V(46.2,5.2),3,'Set',0,V(48,4))}});
 Add('r1pg2',2.2,{slow:.6,enter(){Hold(J(3))},update(s){PickGo(s,J(3),V(47.2,4.4),R2,1,false);Go(J(1),V(47.6,4.4),1,'Ground',0,V(60,4.4))}});
-Add('r1rk2',1.2,{slow:.6,enter(){Ground(V3(R2.x-.6,.15,R2.y));Term('②守りが集まる','ラックの周りに守り10人。手前の外は2人',2.4)},update(s){Go(J(3),R2,1,'Ground',0,V(60,R2.y));DefFold(R2,1,false);AttShape(R2,2.5);Go(J(9),V(R2.x-1.5,R2.y-.9),3,'ScrumHalf',0,R2)}});
+Add('r1rk2',1.2,{slow:.6,enter(){Ground(V3(R2.x-.6,.15,R2.z));Term('②守りが集まる','ラックの周りに守り10人。手前の外は2人',2.4)},update(s){Go(J(3),R2,1,'Ground',0,V(60,R2.z));DefFold(R2,1,false);AttShape(R2,2.5);Go(J(9),V(R2.x-1.5,R2.z-.9),3,'ScrumHalf',0,R2)}});
 Add('r1p1',.7,{slow:.5,enter(){Hold(J(9));Throw(J(9),J(10),.4,.15);Term('③3対2を外へ','パス4本で14番へ。速く正確に',2.4)},update(s){Spread(0,false)}});
 Add('r1p2',.7,{slow:.5,enter(){Hold(J(10));Throw(J(10),J(12),.42,.15)},update(s){Spread(.5,false)}});
 Add('r1p3',.75,{slow:.5,enter(){Hold(J(12));Throw(J(12),J(15),.45,.2)},update(s){Spread(1,false)}});
@@ -421,7 +421,7 @@ Add('t2set',1.6,{enter(){PgSet('同じ型で、良い守りに止められる','
 Add('t2pg1',2.4,{enter(){Hold(J(1))},update(s){PickGo(s,J(1),R1,V(47.6,4.4),.5,true)}});
 Add('t2rk1',1.4,{enter(){Ground(V3(47.2,.15,4.4))},update(s){Go(J(1),V(47.6,4.4),1,'Ground',0,V(60,4.4));DefFold(V(47.6,4.4),.8,true);AttShape(V(47.6,4.4),2);Go(J(9),V(46.1,3.4),3,'ScrumHalf',0,V(47.6,4.4));Go(J(3),V(46.2,5.2),3,'Set',0,V(48,4))}});
 Add('t2pg2',2.2,{enter(){Hold(J(3))},update(s){PickGo(s,J(3),V(47.2,4.4),R2,1,true);Go(J(1),V(47.6,4.4),1,'Ground',0,V(60,4.4))}});
-Add('t2rk2',1.2,{enter(){Ground(V3(R2.x-.6,.15,R2.y))},update(s){Go(J(3),R2,1,'Ground',0,V(60,R2.y));DefFold(R2,1,true);AttShape(R2,2.5);Go(J(9),V(R2.x-1.5,R2.y-.9),3,'ScrumHalf',0,R2)}});
+Add('t2rk2',1.2,{enter(){Ground(V3(R2.x-.6,.15,R2.z))},update(s){Go(J(3),R2,1,'Ground',0,V(60,R2.z));DefFold(R2,1,true);AttShape(R2,2.5);Go(J(9),V(R2.x-1.5,R2.z-.9),3,'ScrumHalf',0,R2)}});
 Add('t2p1',.7,{enter(){Hold(J(9));Throw(J(9),J(10),.4,.15)},update(s){Spread(0,true)}});
 Add('t2p2',.7,{enter(){Hold(J(10));Throw(J(10),J(12),.42,.15)},update(s){Spread(.5,true)}});
 Add('t2p3',.75,{enter(){Hold(J(12));Throw(J(12),J(15),.45,.2);Say('外へ回す。でも守りの12番が外に残っていて、前に出てきます。')},update(s){Spread(1,true)}});
