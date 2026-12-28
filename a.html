@@ -742,9 +742,9 @@ tl.oninput=()=>{runTo(+tl.value);setPlay(false)};
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)speed=.6;
 runTo(0);
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(playing&&!sim.done){acc+=dt*speed;while(acc>=DT){step();acc-=DT}tl.value=sim.t}
+  const bsl=(BEATS[sim.bi]&&BEATS[sim.bi].slow)||1;if(playing&&!sim.done){acc+=dt*speed*bsl;while(acc>=DT){step();acc-=DT}tl.value=sim.t}
   if(sim.done&&playing)setPlay(false);
-  sfxPlay();syncMeshes(Math.max(.001,dt*speed));placeCam(dt*speed,false);tt.textContent=sim.t.toFixed(1)+'秒';hud();render();fpsTick();requestAnimationFrame(loop)}
+  sfxPlay();syncMeshes(Math.max(.001,dt*speed*bsl));placeCam(dt*speed*bsl,false);tt.textContent=sim.t.toFixed(1)+'秒';hud();render();fpsTick();requestAnimationFrame(loop)}
 const fpsEl=document.createElement('div');fpsEl.style.cssText='position:fixed;right:6px;bottom:6px;z-index:99;background:rgba(0,0,0,.6);color:#fff;font:12px sans-serif;padding:2px 6px;border-radius:4px;pointer-events:none';document.body.appendChild(fpsEl);let fpsN=0,fpsT=performance.now(),fpsMin=999;function fpsTick(){fpsN++;const n=performance.now();if(n-fpsT>=1000){const f=Math.round(fpsN*1000/(n-fpsT));if(sim.t>2)fpsMin=Math.min(fpsMin,f);fpsEl.textContent='なめらかさ '+f+' fps（最低 '+(fpsMin==999?'-':fpsMin)+'）';fpsN=0;fpsT=n}}
 requestAnimationFrame(loop);
 window.__dbg={get sim(){return sim},TOTAL,STARTS,runTo,ALL,BEATS,step};
