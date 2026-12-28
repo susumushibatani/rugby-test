@@ -282,9 +282,9 @@ let Pow=(pos,w)=>sim.hud.pow={at:sim.t+(STYLE>=1?.28:0),pos:pos.clone(),w:STYLE>
 const KickAnim=p=>{p.kickT=sim.t;if(sim.lastKick&&sim.lastKick.t===sim.t&&!(sim.ball.f&&sim.ball.f.home))KickFace(sim.lastKick.e)};
 const Cam={Wide(){sim.cam.type='wide'},ExtraWide(){sim.cam.type='xwide'},
   Close(d){Object.assign(sim.cam,{type:'close',until:sim.t+d,seq:sim.cam.seq+1})},
-  Tac(pos,look,d){Object.assign(sim.cam,{type:'tac',pos:pos.clone(),look:look.clone(),until:sim.t+d,seq:sim.cam.seq+1})}};
+  Tac(pos,look,d,fov){Object.assign(sim.cam,{type:'tac',pos:pos.clone(),look:look.clone(),until:sim.t+d,seq:sim.cam.seq+1,fov:fov||0})}};
 const RefArm=(pitch,roll)=>REF.arm={e:(-pitch-90)*Math.PI/180,r:(Math.abs(roll)+20)*Math.PI/180};
-function Common(clock,h,a){for(const p of ALL)resetPlayer(p);Place(AR1,V(0,36),V(0,0));Place(AR2,V(0,-36),V(0,0));sim.clockStart=clock;sim.vt=0;sim.home=h;sim.away=a;
+function Common(clock,h,a){for(const p of ALL)resetPlayer(p);Place(AR1,V(50.4,36),V(50.4,0));Place(AR2,V(50.4,-36),V(50.4,0));sim.clockStart=clock;sim.vt=0;sim.home=h;sim.away=a;
   Object.assign(sim.hud,{choice:null,shot:null,term:null,big:null,cut:null});sim.focus=null;Cam.Wide();sim.cam.seq++}
 
 // ---------- 台本の部品（Unity版 v10 と同じ考え方） ----------
@@ -354,31 +354,32 @@ function PackPose(jp,push,only){const f=jp?1:-1,team=jp?JP:SC;
 // 元の映像：ゴールまで約5m、カメラ側のポストの前で攻め側ボールのスクラム。押し込んで相手が崩れ、アドバンテージ。
 // 9番が8番の足元から持ち出し、カメラ側を斜めに走ってポストの根元へ飛び込む（拾ってから約3.5秒）。
 const BEATS=[];const Add=(name,dur,o)=>BEATS.push(Object.assign({name,dur},o));
-const SCX=44.6,SCZ=3.6;
+const SCX=44.6,SCZ=-28.5;   // 映像：ゴールまで約5m、奥のタッチから約6.5m
+const OPEN=SCZ<0?1:-1,BLIND=35-Math.abs(SCZ);   // 広い側（オープン）と狭い側（ブラインド）の幅。並びはスクラムの位置で決める
 const BASE=()=>ScrumSlot(1,3.4,0);
-const ATT=[[10,-6.5,5.5],[12,-8,10.5],[13,-9,15.5],[11,-10.5,23],[14,-9,-13],[15,-14,3]];   // 攻めのBK（スクラム中心からの位置）
-const DEF=[[10,6.2],[12,11.5],[13,17],[11,25],[14,-14]];                                   // 守りのBK（ゴールライン上、z）
+const ATT=[[10,-6.5,OPEN*6.5],[12,-8,OPEN*11.5],[13,-9,OPEN*16.5],[14,-10.5,OPEN*25],[11,-6,-OPEN*Math.min(BLIND-1.5,9)],[15,-14,OPEN*9]];   // 攻めのBK（スクラム中心からの位置）
+const DEF=[[10,SCZ+OPEN*6],[12,SCZ+OPEN*11.5],[13,SCZ+OPEN*17],[11,SCZ+OPEN*27],[14,SCZ-OPEN*Math.min(BLIND-1.5,9)]];                                   // 守りのBK（ゴールライン上、z）
 function TrySet(title,sub,clock,h,a){sim.v={};sim.catcher=null;Common(clock,h,a);REF.arm2=null;const v=sim.v;v.sc=V(SCX,SCZ);v.wheel=0;v.outT=1e9;
   PackPose(true,0);PackPose(false,0);[...JP,...SC].forEach(p=>{if(p.num<=8){p.pos.copy(p.target);p.yaw=Math.atan2(p.face.x-p.pos.x,p.face.z-p.pos.z)}});
   const sc=v.sc;Place(J(9),A(sc,V(-.2,1.8)),sc,'ScrumHalf');Hold(J(9));Place(O(9),A(sc,V(.6,1.9)),sc,'Ready');
-  DEF.forEach(([n,z])=>Place(O(n),V(50.4,z),V(30,z),'Ready'));Place(O(15),V(53.5,1),V(30,1),'Ready');
+  DEF.forEach(([n,z])=>Place(O(n),V(50.4,z),V(30,z),'Ready'));Place(O(15),V(52.6,SCZ+OPEN*12),V(30,SCZ),'Ready');
   ATT.forEach(([n,dx,dz])=>Place(J(n),V(SCX+dx,SCZ+dz),V(60,SCZ+dz),'Set'));
-  Place(REF,A(sc,V(-.9,2.9)),sc);CamClose();sim.focus=V3(SCX,0,SCZ);Term(title,sub,3.6)}
+  Place(REF,A(sc,V(1.4,3.4)),sc);Place(AR1,V(50.4,36),V(50.4,0));Place(AR2,V(50.4,-36),V(50.4,0));CamClose();sim.focus=V3(SCX,0,SCZ);Term(title,sub,3.6)}
 // 中継と同じカメラ：カメラ側のタッチから、スクラムを横から
-function CamClose(d=12){Cam.Tac(V3(SCX-.5,4.2,SCZ+13.5),V3(SCX+.6,.7,SCZ),d)}
-function CamFollow(d=6){Cam.Tac(V3(SCX+1,8,SCZ+18),V3(SCX+3,.6,SCZ+1),d)}
+function CamClose(d=12){Cam.Tac(V3(SCX-1,4.6,SCZ+12.5),V3(SCX+.4,.7,SCZ),d)}
+function CamFollow(d=6){Cam.Tac(V3(SCX-12,34,SCZ+70),V3(SCX,0,SCZ+7),d,21)}
 function Feed(s,t0){const sc=sim.v.sc;if(s>t0&&!sim.v.fed){sim.v.fed=1;Ground(A(A(sc,V(0,.6)),V3(0,.12,0)))}
   if(sim.v.fed){const u=cl01((s-t0)/1.6);Ground(A(A(sc,V(0,.6)).lerp(BASE(),u),V3(0,.12,0)))}}
-function DefHold(){DEF.forEach(([n,z])=>Go(O(n),V(50.4,z),2,'Ready',0,B().pos));Go(O(15),V(53.5,1),2,'Ready',0,B().pos)}
+function DefHold(){DEF.forEach(([n,z])=>Go(O(n),V(50.4,z),2,'Ready',0,B().pos));Go(O(15),V(52.6,SCZ+OPEN*12),2,'Ready',0,B().pos)}
 function AttHold(s){ATT.forEach(([n,dx,dz])=>Go(J(n),V(SCX+dx+Math.min(s,2)*.3,SCZ+dz),1,'Set',0,V(60,SCZ+dz)))}
 // アドバンテージ：腕を腰の高さで横に、攻め側が攻める方向へ
 function Adv(){REF.arm={e:-.05,r:1.95}}
 // スクラムで押し込む（6秒）。押し勝って相手が崩れ、アドバンテージ
 function PushUpd(s){const v=sim.v;Feed(s,.8);const p=Math.min(1.1,Math.max(0,s-1.4)*.3);v.wheel=-Math.min(.12,Math.max(0,s-2.5)*.04);PackPose(true,p);PackPose(false,-p);
-  Go(J(9),s<2.4?A(v.sc,V(-.2,1.8)):A(BASE(),V(-.4,1.1)),2.4,'ScrumHalf',0,BASE());Go(O(9),A(v.sc,V(.6-Math.min(s,3)*.5,1.9)),2,'Ready',0,v.sc);DefHold();AttHold(s);
-  Go(REF,A(v.sc,V(-.9-Math.min(s,5)*.25,2.9)),1.5,0,0,v.sc);if(s>3.6){Adv();if(!v.adv){v.adv=1;Say('相手が崩れた。レフリーは腕を横に出してアドバンテージ。');Term('アドバンテージ','相手の反則。腕を腰の高さで横に出す。攻め側は失っても反則の地点に戻れるので、思い切って仕掛けられる',3.2)}}}
+  Go(J(9),s<2.4?A(v.sc,V(-.2,1.8)):A(BASE(),V(-.9,1.6)),2.4,'ScrumHalf',0,BASE());Go(O(9),A(v.sc,V(.6-Math.min(s,3)*.5,1.9)),2,'Ready',0,v.sc);DefHold();AttHold(s);
+  Go(REF,A(v.sc,V(1.4,3.4)),1.5,0,0,v.sc);if(s>3.6){Adv();if(!v.adv){v.adv=1;Say('相手が崩れた。レフリーは腕を横に出してアドバンテージ。');Term('アドバンテージ','相手の反則。腕を腰の高さで横に出す。攻め側は失っても反則の地点に戻れるので、思い切って仕掛けられる',3.2)}}}
 // 9番の持ち出し：拾う→カメラ側を斜めに→10番のおとりで守りの10番が外へ→間を抜けてポストの根元へ
-const WAY=[V(SCX-2.6,SCZ+1.9),V(SCX+.4,SCZ+3.4),V(47.6,SCZ+3.2),V(50.6,SCZ-.6)];
+const WAY=[V(SCX-2.4,SCZ+2),V(SCX+.8,SCZ+2.8),V(48.2,SCZ+2.6),V(51,SCZ+1.6)];
 function Snipe(s,stop){const v=sim.v,c=J(9);const k=v.wp||0;if(k<WAY.length-1&&D2(c.pos,WAY[k])<.7)v.wp=k+1;
   const spd=[3.6,4.6,5.2,5.6][Math.min(3,v.wp||0)];Go(c,WAY[Math.min(WAY.length-1,v.wp||0)],spd,'Carry',0,V(60,c.pos.z));
   Go(J(10),V(Math.min(48.6,J(10).pos.x+6),SCZ+6.5),5.5,'HandsUp',0,V(60,SCZ+6));Go(J(12),V(J(12).pos.x+4,SCZ+11),4.5,'Set',0,V(60,SCZ+11));
@@ -389,21 +390,22 @@ function Snipe(s,stop){const v=sim.v,c=J(9);const k=v.wp||0;if(k<WAY.length-1&&D
   // 相手のカメラ側のFL（6番）：押されていて離れるのが遅れる
   if(s<1.4)PackPose(false,-1.1,[7]);else Go(O(7),A(c.pos,V(-1.4,-.6)),4.2,'Auto',1,c.pos);
   PackPose(true,1.1,[1,2,3,4,5,6,7]);PackPose(false,-1.1,[1,2,3,4,5,6]);Go(O(8),A(sim.v.sc,V(2.5,1.5)),2,'Ready',0,c.pos);Go(J(8),A(c.pos,V(-2.2,-1.5)),4,'Auto',1,c.pos);
-  Go(REF,A(sim.v.sc,V(-3.6,5)),3,0,0,c.pos);[13,11].forEach(n=>Go(O(n),V(50,O(n).pos.z+.04),2,'Ready',0,c.pos));Go(O(15),V(52.4,SCZ+2),3.5,'Ready',0,c.pos)}
+  Go(REF,A(sim.v.sc,V(3.6,6)),3,0,0,c.pos);[13,11].forEach(n=>Go(O(n),V(50,O(n).pos.z+.04),2,'Ready',0,c.pos));Go(O(15),V(52.4,SCZ+2),3.5,'Ready',0,c.pos);
+  if(!stop&&c.pos.x>47.6){Go(O(10),A(c.pos,V(.3,.35)),6.5,'Tackle',0,c.pos);Go(O(12),A(c.pos,V(.9,.9)),6,'Auto',1,c.pos);if(D2(O(10).pos,c.pos)<1.1&&!v.tk){v.tk=1;Pow(A(c.pos,V3(0,1.2,0)),'ドン！')}}}
 
 // ===== うまくいく例 =====
-Add('t1set',4,{enter(){TrySet('ゴール前のスクラムから9番が持ち出す','攻め側ボール。ゴールまで約5m、カメラ側のポストの前',41*60+15,20,6);Say('ゴールまで5mの攻め側ボールのスクラム。守りのBKはゴールライン上に並んでいます。')},
+Add('t1set',4,{enter(){TrySet('ゴール前のスクラムから9番が持ち出す','攻め側ボール。ゴールまで約5m、奥のタッチから約6m',41*60+15,20,6);Say('ゴールまで5mの攻め側ボールのスクラム。守りのBKはゴールライン上に並んでいます。')},
   update(s){PackPose(true,0);PackPose(false,0);Go(J(9),A(sim.v.sc,V(-.2,-1.8)),2,'ScrumHalf',0,sim.v.sc);Go(O(9),A(sim.v.sc,V(.6,-1.9)),2,'Ready',0,sim.v.sc);DefHold();AttHold(0)}});
 Add('t1push',6,{enter(){Say('ボールを入れて、押し込む！');sim.v.fed=0},update:PushUpd,post(s){if(s>3.6)Adv()}});
 Add('t1snipe',3.6,{enter(){Hold(J(9));Say('9番が自分で持ち出した！');Term('持ち出し','相手が崩れて、相手のFLはまだ離れられない',2.6)},update(s){if(s>.9&&!sim.v.cf){sim.v.cf=1;CamFollow(4)}Snipe(s,false)},post(s){Adv()},until:s=>J(9).pos.x>50.3});
-Add('t1try',3,{enter(){const h=J(9),g=V(Math.max(h.pos.x+.6,50.9),h.pos.z);REF.arm2=null;Go(h,g,3,'Ground',0,A(g,V(3,0)));Ground(A(g,V3(.5,.15,0)));Score(25,6);Cam.Tac(V3(47.5,5.5,SCZ+12),V3(50.5,.5,SCZ-.5),2.8);Big('TRY!','スクラムから9番');Say('トライ！ポストの根元に飛び込みました。')},post(s){RefArm(-180,0)}});
+Add('t1try',3,{enter(){const h=J(9),g=V(Math.max(h.pos.x+.6,50.9),h.pos.z);REF.arm2=null;Go(h,g,3,'Ground',0,A(g,V(3,0)));Ground(A(g,V3(.5,.15,0)));Score(25,6);Cam.Tac(V3(54.5,3.2,SCZ-4),V3(50,.6,SCZ+1.8),2.8);Big('TRY!','スクラムから9番');Say('トライ！タックルを受けながら、ゴールラインに飛び込みました。')},update(s){const h=J(9);Go(O(10),A(h.pos,V(-.2,.55)),2,'Ground',0,h.pos);Go(O(9),O(9).pos,1,'Ground',0,h.pos)},post(s){RefArm(-180,0)}});
 // ===== リプレイ（スロー、後ろの高い位置から） =====
 Add('r1set',.6,{enter(){TrySet('リプレイ（スロー）','後ろから見ると、どこが空いたかが分かる',41*60+15,20,6);sim.v.rep=1;Cam.Tac(V3(SCX-16,11,SCZ+6),V3(SCX+5,0,SCZ+3),30)},
   update(s){PackPose(true,0);PackPose(false,0);DefHold();AttHold(0)}});
 Add('r1push',6,{slow:.6,enter(){sim.v.fed=0},update(s){PushUpd(s);if(s>4.4&&!sim.v.rt1){sim.v.rt1=1;Term('①押し勝つ','相手のFLは押されていて、すぐには離れられない',2.4)}},post(s){if(s>3.6)Adv()}});
 Add('r1snipe',3.6,{slow:.4,enter(){Hold(J(9))},update(s){Snipe(s,false);const v=sim.v;
     if(s>.5&&!v.rt2){v.rt2=1;Term('②おとり','10番が外へ走り、守りの10番を引っぱる',2.2)}if(s>1.9&&!v.rt3){v.rt3=1;Term('③空いた間へ','スクラムと守りの10番の間が空いた。9番は迷わずそこへ',2.4)}},post(s){Adv()},until:s=>J(9).pos.x>50.3});
-Add('r1try',1.6,{slow:.5,enter(){const h=J(9),g=V(Math.max(h.pos.x+.6,50.9),h.pos.z);REF.arm2=null;Go(h,g,3,'Ground',0,A(g,V(3,0)));Ground(A(g,V3(.5,.15,0)))},post(s){RefArm(-180,0)}});
+Add('r1try',1.6,{slow:.5,enter(){const h=J(9),g=V(Math.max(h.pos.x+.6,50.9),h.pos.z);REF.arm2=null;Go(h,g,3,'Ground',0,A(g,V(3,0)));Ground(A(g,V3(.5,.15,0)))},update(s){const h=J(9);Go(O(10),A(h.pos,V(-.2,.55)),2,'Ground',0,h.pos)},post(s){RefArm(-180,0)}});
 Add('t1ana',5,{enter(){Score(25,6);CamClose(5);Ana('うまくいった理由','①スクラムで押し勝ち、相手のFLがすぐ離れられない ②10番がおとりで外へ走り、守りの10番を引っぱった ③9番が迷わず空いた間を突いた。→スクラムで押し勝てるときに使う型')}});
 
 // ===== 止められる例（同じように押し勝ったが、守りの10番がおとりにつられない） =====
@@ -452,7 +454,7 @@ function DefaultMove(p){const b=sim.ball,bp=b.pos;p.lift=Math.max(0,(p.lift||0)-
 function step(){
   if(sim.done)return;if(sim.bi<0)nextBeat();
   const b=BEATS[sim.bi];sim.bt+=DT;sim.t+=DT;sim.vt+=DT;REF.arm=null;AR1.arm2=AR2.arm2=null;
-  b.update&&b.update(sim.bt);for(const p of ALL)if(p.team!='R'&&p.touchT!==sim.t&&p.pos.x>-60)DefaultMove(p);for(const p of ALL)if(p.faceLock&&p.faceLock.u>sim.t)p.face=p.faceLock.v.clone();{const bb=sim.ball;for(const p of ALL){if(p.pose!='Bind')continue;const h=bb.mode=='held'&&bb.holder?bb.holder.pos:bb.pos;if(bb.mode=='flight'||Math.hypot(p.pos.x-h.x,p.pos.z-h.z)>6.5)p.pose='Auto'}}if(sim.v.cs&&(b.name=='convset'||b.name=='convkick')){Go(AR1,V(53.2,3.4),5,'Auto',0,V(0,3.4));Go(AR2,V(53.2,-3.4),5,'Auto',0,V(0,-3.4));if(sim.v.goalUp){AR1.arm2=AR2.arm2={e:Math.PI*.47,r:.15}}}else{const bx=clamp(sim.ball.pos.x,-50,50);Go(AR1,V(bx,36),7,'Auto',0,V(bx,0));Go(AR2,V(bx,-36),7,'Auto',0,V(bx,0))}for(const p of ALL)tickPlayer(p,DT);if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
+  b.update&&b.update(sim.bt);for(const p of ALL)if(p.team!='R'&&p.touchT!==sim.t&&p.pos.x>-60)DefaultMove(p);for(const p of ALL)if(p.faceLock&&p.faceLock.u>sim.t)p.face=p.faceLock.v.clone();{const bb=sim.ball;for(const p of ALL){if(p.pose!='Bind')continue;const h=bb.mode=='held'&&bb.holder?bb.holder.pos:bb.pos;if(bb.mode=='flight'||Math.hypot(p.pos.x-h.x,p.pos.z-h.z)>6.5)p.pose='Auto'}}if(sim.v.cs&&(b.name=='convset'||b.name=='convkick')){Go(AR1,V(53.2,3.4),5,'Auto',0,V(0,3.4));Go(AR2,V(53.2,-3.4),5,'Auto',0,V(0,-3.4));if(sim.v.goalUp){AR1.arm2=AR2.arm2={e:Math.PI*.47,r:.15}}}else{const bx=50.4;Go(AR1,V(bx,36),7,'Auto',0,V(bx,0));Go(AR2,V(bx,-36),7,'Auto',0,V(bx,0))}for(const p of ALL)tickPlayer(p,DT);if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
   if(sim.catcher&&sim.ball.done){Hold(sim.catcher)}
   b.post&&b.post(sim.bt);
   if((sim.cam.type=='close'||sim.cam.type=='tac')&&sim.t>sim.cam.until)sim.cam.type='wide';
@@ -515,7 +517,7 @@ let camMode='tv',lastSeq=-1;const cp=new T.Vector3(),cl=new T.Vector3();
 function focus3(){const f=sim.focus||sim.ball.pos;return to3(f).setY(Math.min(f.y||0,3))}
 function camTarget(){const f=focus3(),c=sim.cam;
   if(camMode=='top')return[v3(f.x-6,46,f.z+30),f,42];
-  if(c.type=='tac')return[to3(c.pos),to3(c.look),40];
+  if(c.type=='tac')return[to3(c.pos),to3(c.look),c.fov||40];
   if(c.type=='close')return[v3(f.x+3,4.2,Math.min(f.z+10,33)),v3(f.x,.9,f.z),38];
   if(c.type=='xwide'){const k=Math.max(0,f.z+44-36);return[v3(f.x+2,24+k*.5,f.z+44-k),v3(f.x,0,f.z-2),42+k*.4]}
   {const k=Math.max(0,f.z+27-34);return[v3(f.x+2,13+k*.7,f.z+27-k),v3(f.x,.5,f.z),40+k*.5]}}
