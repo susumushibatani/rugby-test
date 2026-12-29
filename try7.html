@@ -353,8 +353,8 @@ function PackPose(jp,push,only){const f=jp?1:-1,team=jp?JP:SC;
 // ---------- 台本（本物のトライを型にした試作：ハーフウェイのラインアウトから中央突破） ----------
 // J=攻める側（+x に攻める、ゴールライン x=50）、S=守る側。ラインアウトは奥のタッチ z=-35。カメラは手前（z>0）のメインスタンド側（中継と同じく攻めは画面の左へ）
 // 元の映像（中継の引き・寄り・真上で測定）：ハーフウェイのすぐ手前（攻め側の陣）、奥のタッチで攻め側ボールのラインアウト。
-// 4番が前寄りで跳んで捕り、9番→走り込んだ8番→内から入った14番。14番はハーフウェイ付近でタックルをかわし、約50m走って
-// ポストの近くにタックルを受けながら飛び込む（投入から約12秒、ハーフウェイから約6秒）。
+// 4番が前寄りで跳んで捕り、9番→走り込んだ8番→内から入った14番。14番はハーフウェイ付近でタックルをかわして抜け、敵陣10m付近で前に出てきた15番の頭の上へチップキック（映像15.4秒ごろ）。
+// 1回弾んだボールを22m付近で自分で捕り直し（18.1秒）、追いついた15番のタックルを受けながら（18.5〜19.4秒）ポストの近くに飛び込む。0.1秒ごとの静止画で確認。
 const BEATS=[];const Add=(name,dur,o)=>BEATS.push(Object.assign({name,dur},o));
 const LX=-4;                                  // ラインアウトの位置（ハーフウェイの4m手前）
 const LZ=[-30,-28.4,-26.8,-25.2,-23.6,-22],JL=[1,4,5,3,6,7],OL=[1,5,4,3,6,7];   // 並び（前から）。J4が前から2番目で跳ぶ
@@ -403,22 +403,26 @@ Add('t1pass14',1.2,{enter(){Hold(J(8));Throw(J(8),J(14),.35,.1);Say('8番が引�
     Go(O(12),A(c.pos,V(1.6,1.2)),5.5,'Ready',0,c.pos);Go(O(13),V(c.pos.x+5,-7),5,'Ready',0,c.pos);DefPress(4.5);FwdTrail(J(8));
     Go(J(12),A(c.pos,V(-3,3)),7,'Auto',1);Go(J(13),A(c.pos,V(-5,7)),6.5,'Auto',1);Go(J(10),A(c.pos,V(-4,-3)),6,'Auto',1);Go(REF,A(c.pos,V(-6,5)),6,0,0,c.pos);ArFollow();CamWide()}});
 function Break(s,stop){const v=sim.v,c=J(14);const tz=c.pos.x<20?-11:GZ+(-11-GZ)*cl01((50-c.pos.x)/30);
-  Go(c,V(c.pos.x+7,Math.max(-32.5,tz)),Math.min(9.3,7.6+s*.8),'Carry',1,V(60,c.pos.z));
+  if(v.tg&&sim.ball.mode!='held')Go(c,v.tg,7.2,'Auto',1,v.tg);else Go(c,V(c.pos.x+7,Math.max(-32.5,tz)),v.chip&&!stop?6.6:Math.min(9.3,7.6+s*.8),'Carry',1,V(60,c.pos.z));
   // 12番は飛びついたが届かない
   if(s<.5)Go(O(12),A(c.pos,V(.4,.8)),7,'Tackle',0,c.pos);else Go(O(12),O(12).pos,1,'Ground',0,c.pos);
   // 守りは全員戻る。15番は斜めに回り込む
   [[13,-3],[11,-6],[10,3],[14,6],[9,2]].forEach(([n,dz])=>Go(O(n),A(c.pos,V(-2-Math.abs(dz)*.4,-dz)),8,'Auto',1,c.pos));
-  const fb=O(15),cut=V(Math.min(50.5,c.pos.x+(stop?7:5)),stop?GZ-.5:c.pos.z+1.8);if(!stop&&c.pos.x>41.5)Go(fb,A(c.pos,V(.3,-.5)),9.6,'Tackle',0,c.pos);else if(!stop)Go(fb,V(47.5,GZ+1.2),4.6,'Auto',0,c.pos);else if(D2(fb.pos,c.pos)<5)Go(fb,A(c.pos,V(.4,.4)),9.2,'Tackle',0,c.pos);else Go(fb,V(43,c.pos.z+1.4),6.5,'Auto',1,c.pos);
+  const fb=O(15),cut=V(Math.min(50.5,c.pos.x+(stop?7:5)),stop?GZ-.5:c.pos.z+1.8);if(!stop&&!v.chip)Go(fb,V(c.pos.x+4.5,c.pos.z+1.6),1.8,'Ready',0,c.pos);else if(!stop&&c.pos.x>41.5&&D2(fb.pos,c.pos)<3)Go(fb,A(c.pos,V(v.tk?-.1:1.2,.45)),9.6,'Tackle',1,c.pos);else if(!stop)Go(fb,A(c.pos,V(.9,1.3)),9.6,'Auto',1,c.pos);else if(D2(fb.pos,c.pos)<5)Go(fb,A(c.pos,V(.4,.4)),9.2,'Tackle',0,c.pos);else Go(fb,V(43,c.pos.z+1.4),6.5,'Auto',1,c.pos);
   [1,2,3,4,5,6,7,8].forEach((n,i)=>Go(O(n),A(c.pos,V(-8-i*1.5,-(4+i))),6,'Auto',1,c.pos));
   // 攻め：12番が内側を、ほかも全員ついて走る
   Go(J(12),A(c.pos,V(-2.6,2.2)),9,'Auto',1);Go(J(13),A(c.pos,V(-5,6)),8,'Auto',1);Go(J(10),A(c.pos,V(-6,-4)),7.5,'Auto',1);Go(J(15),A(c.pos,V(-8,4)),8,'Auto',1);Go(J(11),A(c.pos,V(-9,12)),7.5,'Auto',1);
   Go(J(9),A(c.pos,V(-10,-2)),7,'Auto',1);Go(J(8),A(c.pos,V(-11,-5)),6.5,'Auto',1);FwdTrail({pos:A(c.pos,V(-8,-0))});
   Go(REF,A(c.pos,V(-8,6)),7.5,0,0,c.pos);ArFollow();CamWide();
-  if(!stop&&c.pos.x>45.5){if(D2(O(15).pos,c.pos)<1.1&&!v.tk){v.tk=1;Pow(A(c.pos,V3(0,1.2,-0)),'ドン！')}}}
-Add('t1break',8,{enter(){Hold(J(14));Say('14番が抜けた！ハーフウェイから一気に走る。');Term('抜けた','飛びついた12番をかわして、約50m',2.6)},update(s){Break(s,false)},until:s=>J(14).pos.x>49.4});
+  if(!stop&&c.pos.x>43.6){if(D2(O(15).pos,c.pos)<1.1&&!v.tk){v.tk=1;Pow(A(c.pos,V3(0,1.2,-0)),'ドン！')}}}
+Add('t1break',4,{enter(){Hold(J(14));Say('14番が抜けた！ハーフウェイから一気に走る。');Term('抜けた','飛びついた12番をかわして',2.4)},update(s){Break(s,false)},until:s=>J(14).pos.x>21.5});
+function Chip(s){const v=sim.v,c=J(14);if(!v.chip){v.chip=1;const z=c.pos.z;v.tg=V(43.2,z+1.2);Kick(V3(c.pos.x+.6,.45,z),V3(32.5,.15,z+.8),1.0,3.4);KickAnim(c)}
+  const b=sim.ball;if(b.mode=='loose'&&!v.b2){v.b2=1;Kick(b.pos.clone(),V3(43.2,1.1,v.tg.z),1.3,1.1);sim.catcher=c;b.f.home=true}Break(.8,false)}
+Add('t1chip',3.2,{enter(){Chip(0);Say('前に15番！14番は頭の上へ小さく蹴る。');Term('チップキック','前に出てきた15番の頭の上へ蹴り、自分で捕り直す',2.6)},update(s){Chip(s)},until:s=>sim.ball.mode=='held'});
+Add('t1run',2,{enter(){sim.v.tg=null;Say('自分で捕った！戻ってきた15番が追いすがる。')},update(s){Break(1,false);const c=J(14).pos;Pan(V3(c.x+2.5,4.5,c.z+13),V3(c.x-.5,.9,c.z),30)},until:s=>J(14).pos.x>49.4});
 Add('t1try',3,{enter(){const h=J(14),g=V(Math.min(51.6,Math.max(h.pos.x+.6,50.9)),h.pos.z);sim.v.g=g;Go(h,g,3,'Ground',0,A(g,V(3,-0)));Ground(A(g,V3(.5,.15,-0)));Score(44,6);
     Cam.Tac(V3(h.pos.x-4.5,2.2,h.pos.z+5.5),V3(h.pos.x+.8,1.9,h.pos.z),2.8);Big('TRY!','ラインアウトから14番');Say('トライ！最後は戻ってきた守りのタックルを受けながら飛び込みました。')},
-  update(s){const h=J(14);Go(h,sim.v.g,3,'Ground',0,A(sim.v.g,V(3,0)));Go(O(15),A(h.pos,V(-.3,-.6)),7,s<.3?'Tackle':'Ground',0,h.pos);sim.v.a1=sim.v.a2=50;Go(J(12),A(h.pos,V(-2.5,-2.5)),3,'Cheer',0,h.pos)},post(s){RefArm(-180,0)}});
+  update(s){const h=J(14);Go(h,sim.v.g,3,'Ground',0,A(sim.v.g,V(3,0)));Go(O(15),A(h.pos,V(-1.15,.75)),7,s<.3?'Tackle':'Ground',0,h.pos);sim.v.a1=sim.v.a2=50;Go(J(12),A(h.pos,V(-2.5,-2.5)),3,'Cheer',0,h.pos)},post(s){RefArm(-180,0)}});
 // ===== リプレイ（スロー、後ろの高い位置から） =====
 Add('r1set',.6,{enter(){LoSet('リプレイ（スロー）','後ろから見ると、どこに穴ができたかが分かる',72*60+40,39,6);sim.v.rep=1;Cam.Tac(V3(LX-22,16,-12),V3(LX+8,0,-14),40)},update(s){ThrowUpd(0)}});
 Add('r1throw',2,{slow:.6,enter(){Kick(V3(LX,2.3,-35.6),V3(LX-1,4.3,JZ),1.0,2.0);sim.catcher=J(4)},update(s){ThrowUpd(s)},post:ThrowPost,until:s=>s>1.25&&B().mode=='held'});
@@ -428,7 +432,8 @@ Add('r1pass8',1.6,{slow:.45,enter(){Hold(J(9));Throw(J(9),J(8),.42,.2);Term('①
     DefPress(4.2);Go(O(10),A(c.pos,V(2.2,.4)),5.2,'Ready',0,c.pos);Go(O(12),A(c.pos,V(2.6,2)),5,'Ready',0,c.pos);Go(J(9),A(c.pos,V(-3,-2)),5,'Auto',1);FwdTrail(c);Go(REF,A(c.pos,V(-4,5)),5,0,0,c.pos);ArFollow()}});
 Add('r1pass14',1.2,{slow:.45,enter(){Hold(J(8));Throw(J(8),J(14),.35,.1);Term('②逆の角度で入る','14番は外から内へ。守りは外へ流れていて、体の向きが逆',2.6)},update(s){const c=J(14);Go(J(8),A(J(8).pos,V(1.2,.4)),2,s<.4?'Carry':'Auto');Go(O(10),A(J(8).pos,V(.6,.4)),4,'Tackle',0,J(8).pos);Go(c,V(LX+6,-12.5),8,'Carry',1,V(60,-12));
     Go(O(12),A(c.pos,V(1.6,1.2)),5.5,'Ready',0,c.pos);Go(O(13),V(c.pos.x+5,-7),5,'Ready',0,c.pos);DefPress(4.5);FwdTrail(J(8));Go(J(12),A(c.pos,V(-3,3)),7,'Auto',1);Go(J(13),A(c.pos,V(-5,7)),6.5,'Auto',1);Go(J(10),A(c.pos,V(-4,-3)),6,'Auto',1);Go(REF,A(c.pos,V(-6,5)),6,0,0,c.pos);ArFollow()}});
-Add('r1break',3,{slow:.5,enter(){Hold(J(14));Term('③抜けたら走り切る','後ろに守りは15番1人。走る速さで勝つ',2.6)},update(s){Break(s,false);Cam.Tac(V3(J(14).pos.x-18,12,J(14).pos.z+4),V3(J(14).pos.x+8,0,J(14).pos.z),1)}});
+Add('r1break',4.5,{slow:.5,enter(){Hold(J(14));Term('③抜けたら走り切る','後ろに守りは15番1人。前に出てきたら頭の上へ',2.6)},update(s){Break(s,false);Cam.Tac(V3(J(14).pos.x-18,12,J(14).pos.z+4),V3(J(14).pos.x+8,0,J(14).pos.z),1)},until:s=>J(14).pos.x>21.5});
+Add('r1chip',3.2,{slow:.5,enter(){sim.v.chip=0;sim.v.b2=0;Chip(0)},update(s){Chip(s);Cam.Tac(V3(J(14).pos.x-14,10,J(14).pos.z+12),V3(J(14).pos.x+7,0,J(14).pos.z),1)},until:s=>sim.ball.mode=='held'});
 Add('t1ana',5,{enter(){CamLo(5);Ana('うまくいった理由','①ラインアウトを確実に捕り、すぐ9番へ ②8番に守りを集めた ③14番が逆の角度で入り、守りの体の向きの逆を突いた ④抜けた後、走り切る速さがあった。→ラインアウトが安定し、速いWTBがいるときに使う型')}});
 
 // ===== 止められる例（同じように抜けたが、15番が良い角度で戻る） =====
