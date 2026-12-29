@@ -377,7 +377,7 @@ function SetUp(title,sub,rp){sim.v={marks:{}};sim.catcher=null;Common(66*60+28,1
   Place(O(1),V(RX+.6,RZ-.45),V(RX-5,RZ),'Bind');Place(O(3),V(RX+.6,RZ+.45),V(RX-5,RZ),'Bind');
   Place(J(9),V(RX-.9,RZ+.9),V(RX+4,RZ+6),'ScrumHalf');Ground(V3(RX-.3,.15,RZ));
   // 受け手（12番）のまわり：本来3人、今は2人（4番だけが近い。5番は遅れている）
-  Place(J(12),V(RX-1.2,RZ+6),V(RX+6,RZ+6.5),'Set');Place(J(4),V(RX-.6,RZ+7.8),V(RX+6,RZ+8));Place(J(5),V(RX-4.2,RZ+9.5),V(RX+6,RZ+8));
+  Place(J(12),V(RX-1.2,RZ+6),V(RX+6,RZ+6.5),'Set');Place(J(4),V(RX-2.8,RZ+7.8),V(RX+6,RZ+8));Place(J(5),V(RX-4.2,RZ+9.5),V(RX+6,RZ+8));
   [[1,RX-3,RZ-2.5],[2,RX-3.4,RZ-5],[3,RX-3.2,RZ-8],[10,RX-4.5,RZ+12],[13,RX-5,RZ+16],[14,RX-6,RZ+22],[11,RX-6,RZ-14],[15,RX-12,RZ+4]].forEach(([n,x,z])=>Place(J(n),V(x,z),V(x+6,z)));
   // 守りの一線
   [[12,RX+5.2,RZ+6.8],[7,RX+5.2,RZ+8.8],[13,RX+5.2,RZ+12.5],[11,RX+5.4,RZ+18],[14,RX+6,RZ+26],[10,RX+5,RZ+3.2],[6,RX+4.8,RZ+1.2],[4,RX+5,RZ-2],[5,RX+5,RZ-5],[2,RX+5,RZ-8.5]].forEach(([n,x,z])=>Place(O(n),V(x,z),V(x-6,z),'Ready'));
@@ -391,30 +391,31 @@ const sl=rp?.42:1;
 Add(pre+'set',rp?3.4:2.6,{slow:sl,enter(){SetUp(rp?'リプレイ':'ジャッカルの場面','攻めはラックから12番へ。まわりのサポートに注目',rp);Hold(J(9));J(9).pose='ScrumHalf';
     if(rp){sim.v.marks={a:1,b:1,c:1};Say('ボールが出る前。12番のまわりにいるのは4番だけ。いつもは3人で固まって受けるのに、5番は遅れています。')}
     else Say('赤白が攻め、紺が守り。ラックから12番へ。')},
-  update(s){[[12,RX-.4,RZ+6.2],[4,RX+.1,RZ+7.9],[5,RX-3.4,RZ+9.4]].forEach(([n,x,z])=>Go(J(n),V(x,z),2.4,'Set',0,V(x+6,z)));
+  update(s){[[12,RX-1.4,RZ+6.3],[4,RX-2.6,RZ+7.9],[5,RX-3.4,RZ+9.4]].forEach(([n,x,z])=>Go(J(n),V(x,z),2.4,'Set',0,V(x+6,z)));
     if(rp&&s>1.6&&!sim.v.t1){sim.v.t1=1;Term('①受け手のまわりが2人','本来は3人（突進する人・相手を剥がす人・ボールを守る人）。1人足りない',3.4)}}});
-Add(pre+'pass',1.4,{slow:sl,enter(){Throw(J(9),J(12),.5,.35);J(9).pose='Auto'},
-  update(s){Go(J(12),V(RX+4.9,RZ+6.6),6.5,'Carry',1,V(RX+9,RZ+6.6));Go(J(4),V(RX+3.6,RZ+8),6,'Auto',1,V(RX+9,RZ+8));Go(J(5),V(RX-.6,RZ+9.2),3.4,'Auto',0,V(RX+9,RZ+8));
+Add(pre+'pass',1.6,{slow:sl,enter(){Throw(J(9),J(12),.5,.35);J(9).pose='Auto'},
+  update(s){const got=B().mode=='held'&&B().holder==J(12)||s>.5;if(got)Go(J(12),V(RX+4.9,RZ+6.6),6.5,'Carry',1,V(RX+9,RZ+6.6));else Go(J(12),V(RX-1.4,RZ+6.4),2,'Set',0,V(RX+9,RZ+6.4));Go(J(4),V(Math.min(RX+3.6,J(12).pos.x-1.3),RZ+8),6,'Auto',1,V(RX+9,RZ+8));Go(J(5),V(RX-.6,RZ+9.2),3.4,'Auto',0,V(RX+9,RZ+8));
     Go(O(12),V(RX+5.6,RZ+6.7),3,'Ready',0,J(12).pos);Go(O(7),V(RX+5.5,RZ+8.4),3,'Ready',0,J(12).pos);Go(O(8),V(RX+7,RZ+5.4),3,'Ready',0,J(12).pos)}});
 Add(pre+'tackle',1.2,{slow:sl,enter(){Hold(J(12));Pow(V3(RX+5.4,1,RZ+6.7));if(!rp)Say('12番はすぐに倒される。')},
   update(s){const c=V(RX+5.6,RZ+6.7);Go(J(12),c,3,s<.35?'Carry':'Ground',0,V(RX+9,RZ+6.7));Go(O(12),A(c,V(.3,-.5)),3,'Tackle',0,c);
     if(s>.45&&B().mode=='held'){Ground(V3(c.x-.25,.15,c.z));J(12).pose='Ground';J(12).groundT=sim.t-.5}
     Go(J(4),V(RX+5.4,RZ+8.2),5,'Bind',0,V(RX+9,RZ+8.2));Go(O(7),V(RX+5.9,RZ+8.4),3,'Bind',0,V(RX,RZ+8.4));
-    Go(J(5),V(RX+1.6,RZ+8.4),3.6,'Auto',0,c);Go(O(8),V(RX+7,RZ+6.4),4,'Ready',0,c);if(rp&&s>.5&&!sim.v.t2){sim.v.t2=1;Say('12番はすぐ倒される。4番は相手を1人剥がしにいく。ボールを守る人はいない。');sim.v.marks={a:1,b:1,c:1};Term('②4番は相手を剥がす','もう1人いれば、その人がボールの上に立って守る',3)}}});
+    Go(J(5),V(RX+1.6,RZ+8.4),3.6,'Auto',0,c);Go(O(8),V(RX+7,RZ+6.4),4,'Ready',0,c);Go(O(9),V(RX+7.8,RZ-.8),3.5,'Ready',0,c);Go(O(10),V(RX+8.2,RZ-2.4),3.5,'Ready',0,c);Go(O(6),V(RX+8,RZ-4),3.5,'Ready',0,c);Go(O(4),V(RX+8.4,RZ-5.6),3.5,'Ready',0,c);Go(O(1),V(RX+9.4,RZ-1.6),3.5,'Ready',0,c);Go(O(3),V(RX+9.6,RZ-3.4),3.5,'Ready',0,c);if(rp&&s>.5&&!sim.v.t2){sim.v.t2=1;Say('12番はすぐ倒される。4番は相手を1人剥がしにいく。ボールを守る人はいない。');sim.v.marks={a:1,b:1,c:1};Term('②4番は相手を剥がす','もう1人いれば、その人がボールの上に立って守る',3)}}});
 Add(pre+'clean',1.3,{slow:sl,enter(){},
-  update(s){const c=V(RX+5.6,RZ+6.7),bp=B().pos;Go(J(12),c,3,'Ground',0,V(RX+9,c.z));J(12).groundT=sim.t-.5;Go(O(12),A(c,V(3.4,2.8)),2.4,'Auto',0,c);
+  update(s){const c=V(RX+5.6,RZ+6.7),bp=B().pos;Go(J(12),c,3,'Ground',0,V(c.x-2.2,c.z+6));J(12).groundT=sim.t-.5;Go(O(12),A(c,V(3.6,3.4)),2.4,'Auto',0,c);
     Go(J(4),V(RX+6.9+s*.9,RZ+8.4),2.2,'Bind',0,V(RX+12,RZ+8.4));Go(O(7),V(RX+7.5+s*.9,RZ+8.5),2.2,'Bind',0,V(RX,RZ+8.5));
-    {const g=V(bp.x+1.0,bp.z),q=O(8).pos;Go(O(8),g,4.6,Math.hypot(q.x-g.x,q.z-g.z)<.9?'JackalLow':'Ready',1,bp)}Go(O(10),V(RX+6.8,RZ+1.4),2.5,'Ready',0,bp);Go(O(6),V(RX+7.6,RZ-.6),2.5,'Ready',0,bp);Go(J(5),V(RX+3.2,RZ+7.6),3.6,'Auto',0,bp);
+    {const g=V(bp.x+1.0,bp.z),q=O(8).pos;Go(O(8),g,4.6,Math.hypot(q.x-g.x,q.z-g.z)<.9?'JackalLow':'Ready',1,bp)}Go(O(9),V(RX+7.8,RZ-.8),2.5,'Ready',0,bp);Go(O(10),V(RX+8.2,RZ-2.4),2.5,'Ready',0,bp);Go(O(6),V(RX+8,RZ-4),2.5,'Ready',0,bp);Go(O(4),V(RX+8.4,RZ-5.6),2.5,'Ready',0,bp);Go(O(1),V(RX+9.4,RZ-1.6),2.5,'Ready',0,bp);Go(O(3),V(RX+9.6,RZ-3.4),2.5,'Ready',0,bp);Go(J(5),V(RX+3.4,RZ+8.6),3.6,'Auto',0,bp);
     if(s>.55&&!sim.v.spot){sim.v.spot=sim.t;if(!rp)Say('その隙に、守りの8番がボールの真上へ！')}}});
-Add(pre+'jackal',2.8,{slow:rp?.32:.6,enter(){if(!rp)Big('JACKAL!','守りの8番がボールの真上に入る');if(rp){sim.v.marks={c:1,d:1};Say('スローで。8番は足を広く後ろに置き、腰を落として胸をボールの真上に。');Cam.Tac(V3(RX+5.9,2.2,RZ+2.6),V3(RX+5.7,.5,RZ+6.8),6)}else Cam.Tac(V3(RX+6.0,3.6,RZ+2.2),V3(RX+5.7,1.3,RZ+6.8),6)},
-  update(s){const c=V(RX+5.6,RZ+6.7),bp=B().pos,j=O(8);Go(J(12),c,3,'Ground',0,V(RX+9,c.z));J(12).groundT=sim.t-.5;Go(O(12),A(c,V(3.4,2.8)),2.4,'Auto',0,c);
-    Go(j,V(bp.x+1.0,bp.z+.05),2.5,'JackalLow',0,bp);Go(O(10),V(RX+6.8,RZ+1.4),2.5,'Ready',0,bp);Go(O(6),V(RX+7.6,RZ-.6),2.5,'Ready',0,bp);Go(J(4),V(RX+8.4,RZ+8.5),1.5,'Bind',0,V(RX+12,RZ+8.5));Go(O(7),V(RX+9,RZ+8.6),1.5,'Bind',0,V(RX,RZ+8.6));
-    if(s<1.0)Go(J(5),V(bp.x-1.3,bp.z+.7),3.8,'Auto',0,j.pos);
-    else if(s<1.7){Go(J(5),V(j.pos.x-.62,j.pos.z+.1),3,'Bind',0,j.pos);if(!sim.v.t3){sim.v.t3=1;if(rp){Term('③遅れたサポート','5番がやっと来て剥がしにいく。でも8番は低い姿勢で弾かれない',3.4)}else Say('遅れて来た5番が剥がしにいく。でも8番は低く、びくともしない！')}}
-    else Go(J(5),V(j.pos.x-1.6,j.pos.z+.6),rp?6:3,'Knees',0,j.pos);
+Add(pre+'jackal',2.8,{slow:rp?.32:.6,enter(){if(!rp)Big('JACKAL!','守りの8番がボールの真上に入る');if(rp){sim.v.marks={c:1,d:1};Say('スローで。8番は足を広く後ろに置き、腰を落として胸をボールの真上に。');Cam.Tac(V3(RX+5.6,2.3,RZ+1.6),V3(RX+6.0,.6,RZ+7.0),6)}else Cam.Tac(V3(RX+5.5,3.4,RZ-1.0),V3(RX+6.0,1.0,RZ+7.0),6)},
+  update(s){const c=V(RX+5.6,RZ+6.7),bp=B().pos,j=O(8);Go(J(12),c,3,'Ground',0,V(c.x-2.2,c.z+6));J(12).groundT=sim.t-.5;Go(O(12),A(c,V(3.6,3.4)),2.4,'Auto',0,c);
+    const J5=J(5),dJ=Math.hypot(J5.pos.x-j.pos.x,J5.pos.z-j.pos.z);if(!sim.v.hitT&&s>.6&&dJ<1.75){sim.v.hitT=s;Pow(V3(j.pos.x,.9,j.pos.z+.55))}const ht=sim.v.hitT?s-sim.v.hitT:-1,hit=ht>=0&&ht<.7?Math.sin(ht/.7*Math.PI):0;Go(j,V(bp.x+1.0+.08*hit,bp.z+.05-.45*hit),2.5+4*hit,'JackalLow',0,bp);Go(O(9),V(RX+7.8,RZ-.8),2.5,'Ready',0,bp);Go(O(10),V(RX+8.2,RZ-2.4),2.5,'Ready',0,bp);Go(O(6),V(RX+8,RZ-4),2.5,'Ready',0,bp);Go(O(4),V(RX+8.4,RZ-5.6),2.5,'Ready',0,bp);Go(O(1),V(RX+9.4,RZ-1.6),2.5,'Ready',0,bp);Go(O(3),V(RX+9.6,RZ-3.4),2.5,'Ready',0,bp);Go(J(4),V(RX+8.4,RZ+8.5),1.5,'Bind',0,V(RX+12,RZ+8.5));Go(O(7),V(RX+9,RZ+8.6),1.5,'Bind',0,V(RX,RZ+8.6));
+    if(s<.6)Go(J(5),V(bp.x+.4,bp.z+2.1),4.2,'Auto',0,j.pos);
+    else if(ht<0)Go(J(5),V(j.pos.x-.3,j.pos.z+1.5),7,'Auto',0,V(j.pos.x+.5,j.pos.z));
+    else if(ht<.55){Go(J(5),V(j.pos.x-.3,j.pos.z+1.65),2,'Bind',0,V(j.pos.x+.5,j.pos.z));if(!sim.v.t3){sim.v.t3=1;if(rp){Term('③遅れたサポート','5番がやっと来て剥がしにいく。でも8番は低い姿勢で弾かれない',3.4)}else Say('遅れて来た5番が剥がしにいく。でも8番は低く、びくともしない！')}}
+    else Go(J(5),V(j.pos.x+.1,j.pos.z+2.3),rp?6:3,'Knees',0,j.pos);
     if(rp&&s>.2&&!sim.v.t4){sim.v.t4=1;Term('低い姿勢','足は肩幅より広く後ろへ。腰を落とし、背中は地面とほぼ平行。胸はボールの真上、両手でボールをつかむ',4)}}});
 Add(pre+'pen',rp?2.6:3.4,{enter(){REF.arm={e:Math.PI/4,r:Math.PI/2};if(!rp){Big('PENALTY','攻め　ノットリリースザボール');Say('笛！12番がボールを離さない、ノットリリースザボール。レフリーは守りの側へ腕を斜め上に。');Cam.Wide()}else sim.v.marks={}},
-  update(s){const c=V(RX+5.6,RZ+6.7),bp=B().pos;Go(J(12),c,3,'Ground',0,V(RX+9,c.z));J(12).groundT=sim.t-.5;
+  update(s){const c=V(RX+5.6,RZ+6.7),bp=B().pos;Go(J(12),c,3,'Ground',0,V(c.x-2.2,c.z+6));J(12).groundT=sim.t-.5;
     if(s<.8)Go(O(8),V(bp.x+1.0,bp.z+.05),2,'JackalLow',0,bp);else{if(B().mode!='held')Hold(O(8));Go(O(8),V(RX+7.4,RZ+6.3),2,'HandsUp',0,V(RX,RZ+6))}
     Go(REF,V(RX+4.4,RZ+3.4),3,'Auto',0,V(RX+4.4,RZ+10));if(!rp)Term('ノットリリースザボール','タックルされた選手は、すぐにボールを離すか置かなければいけない。守りの8番は真上でボールに手をかけていた',3.2)},post(s){REF.arm={e:Math.PI/4,r:Math.PI/2}}});
 }
@@ -458,7 +459,7 @@ function DefaultMove(p){const b=sim.ball,bp=b.pos;p.lift=Math.max(0,(p.lift||0)-
   if(Math.abs(tx-p.pos.x)>.3||Math.abs(tz-p.pos.z)>.3){p.target.set(clamp(tx,-57,57),0,clamp(tz,-34,34));p.max=mx}else p.target.copy(p.pos)}
 const SEP_SKIP=/Tackle|Ground|Jackal|Smother|Knees|Lifter|Reach/;
 function Separate(){const P=ALL.filter(p=>p.pos.x>-60),hb=sim.ball.mode=='held'?sim.ball.holder:null;for(let it=0;it<2;it++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],c=P[j];if(a.pose=='Bind'&&c.pose=='Bind')continue;if(SEP_SKIP.test(a.pose+'|'+c.pose))continue;if((a===hb&&c.pose=='Bind')||(c===hb&&a.pose=='Bind'))continue;if((a===hb||c===hb)&&a.team!=c.team&&a.team!='R'&&c.team!='R')continue;
-  const dx=c.pos.x-a.pos.x,dz=c.pos.z-a.pos.z,d=Math.hypot(dx,dz),lim=.64;if(d>=lim)continue;const ux=d>1e-4?dx/d:1,uz=d>1e-4?dz/d:0;
+  const dx=c.pos.x-a.pos.x,dz=c.pos.z-a.pos.z,d=Math.hypot(dx,dz),lim=(a.pose=="Bind"||c.pose=="Bind")?.78:.95;if(d>=lim)continue;const ux=d>1e-4?dx/d:1,uz=d>1e-4?dz/d:0;
   const ma=a.pose=='Bind'?.25:a===hb?.4:1,mc=c.pose=='Bind'?.25:c===hb?.4:1,k=(lim-d)/(ma+mc)*.9;a.pos.x-=ux*k*ma;a.pos.z-=uz*k*ma;c.pos.x+=ux*k*mc;c.pos.z+=uz*k*mc;if(a.touchT!==sim.t&&a.target){a.target.x-=ux*k*ma;a.target.z-=uz*k*ma}if(c.touchT!==sim.t&&c.target){c.target.x+=ux*k*mc;c.target.z+=uz*k*mc}}}
 function step(){
   if(sim.done)return;if(sim.bi<0)nextBeat();
