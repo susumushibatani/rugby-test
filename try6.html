@@ -356,6 +356,60 @@ function PackPose(jp,push,only){const f=jp?1:-1,team=jp?JP:SC;
 // 守りはラックの広い側に並び、タッチ側（狭い側）は空いた。ラックの横にいた14番が自分で拾い、タッチ際を約5m走って
 // コーナーフラッグの横に飛び込む（拾ってから約1.2秒）。ARはコーナーフラッグの位置。
 const BEATS=[];const Add=(name,dur,o)=>BEATS.push(Object.assign({name,dur},o));
+const LX=28,LZ=[30,28.1,26.2,24.3,22.4,20.5],JL=[1,3,5,7,8,4],OL=[5,4,6,7,8,1],JZ=22.4;   // 8番が5番目で跳ぶ、7番が前、4番が後ろで持ち上げる
+const MJ={8:[.6,0],7:[.45,.7],4:[.45,-.7],5:[-.45,.85],1:[-.45,-.85],3:[-1.15,.35],6:[-1.15,-.35],2:[-1.9,0]};
+const MS={8:[1.2,0],7:[1.3,.8],1:[1.3,-.8],5:[2.0,.4],4:[2.0,-.4],6:[2.6,.9],3:[2.6,-.9]};
+// ----- ラインアウト -----
+function LoSet(title,sub,clock,h,a){sim.v={};sim.catcher=null;Common(clock,h,a);REF.arm2=null;const v=sim.v;
+  for(let i=0;i<6;i++){Place(J(JL[i]),V(LX-1.1,LZ[i]),V(LX-1.1,40),'Set');Place(O(OL[i]),V(LX+1.1,LZ[i]),V(LX+1.1,40),'Set')}
+  Place(J(6),V(LX-3.4,25.5),V(LX,24),'Set');Place(O(3),V(LX+3.6,26.5),V(LX,24),'Set');
+  Place(J(2),V(LX,35.8),V(LX,20));Place(O(2),V(LX+1.8,33.4),V(LX,26),'Ready');Place(J(9),V(LX-5,19),V(LX,24),'Set');Place(O(9),V(LX+3.4,18.6),V(LX,24),'Ready');
+  [[10,13],[12,7],[13,1],[15,-6],[11,-13],[14,-20]].forEach(([n,z],i)=>Place(J(n),V(LX-9-i*.7,z),V(LX,20),'Set'));
+  [[14,31.5,49.3],[10,14,50.3],[12,8,50.3],[13,2,50.3],[11,-6,50.3],[15,-14,50.3]].forEach(([n,z,x])=>Place(O(n),V(x,z),V(40,20),'Ready'));
+  Place(REF,V(LX-2.5,31),V(LX,24));v.a1=LX;v.a2=50.4;Place(AR1,V(v.a1,36.5),V(v.a1,0));Place(AR2,V(v.a2,-36.5),V(v.a2,0));
+  Hold(J(2),true);CamLo();sim.focus=V3(LX,1,25);v.c=V(LX-.6,JZ);v.ang=0;v.oIn=0;Term(title,sub,3.4)}
+function CamLo(d=8){Cam.Tac(V3(LX+7,16,41),V3(LX-1,1,27),d,32)}
+function ThrowUpd(s){const j=J(8),c=sim.v.c;Go(j,V(LX-.6,JZ),2.4,'Reach',0,V(LX-.6,40));Go(J(7),V(LX-.6,JZ+.65),3,'Lifter',0,j.pos);Go(J(4),V(LX-.6,JZ-.65),3,'Lifter',0,j.pos);
+  [[5,-1.4,.6],[1,-1.5,-.6],[3,-2.2,.7],[6,-2.2,-.7]].forEach(([n,dx,dz])=>{if(s>.6)Go(J(n),A(c,V(dx,dz)),4.6,'Set',0,V(55,JZ));else Go(J(n),A(c,V(dx-.8,dz*1.5)),1.1,'Set',0,j.pos)});
+  if(s>.45)[[8,2.6,-1.4],[5,2.6,1.4],[4,2.6,-1.2],[6,3.0,2.4],[3,3.4,.2]].forEach(([n,a,b])=>Go(O(n),A(c,V(a,b)),2.6,'Ready',0,c));
+  if(s>.95){Go(J(2),A(c,V(-2.6,0)),6,'Auto',1);Go(J(9),A(c,V(-4,-1.4)),4,'Set',0,j.pos)}}
+function ThrowPost(s){const up=cl01((s-.2)/.3)*(1-Math.pow(cl01((s-1.35)/.95),1.6));J(8).lift=up*2.05;J(7).liftArm=J(4).liftArm=up*2.05;J(7).liftRole='F';J(4).liftRole='B'}
+// ----- モール：c=中心、ang=向き（正で内＝手前へ） -----
+function MaulPos(s){const v=sim.v,c=v.c,fw=V(Math.cos(v.ang),-Math.sin(v.ang)),sd=V(Math.sin(v.ang),Math.cos(v.ang)),face=A(c,M(fw,6));
+  for(const n in MJ){const [a,b]=MJ[n];const tg=A(A(c,M(fw,a)),M(sd,b)),near=D2(J(+n).pos,tg)<1.3;Go(J(+n),tg,+n==2&&!v.hook?6:3.2,!near?'Auto':'Bind',0,face)}
+  const back=A(c,M(fw,-6));
+  for(const n in MS){const [a,b]=MS[n];const k=Object.keys(MS).indexOf(n);if(k<v.oIn){const tg=A(A(c,M(fw,a)),M(sd,b));Go(O(+n),tg,4,D2(O(+n).pos,tg)>1.3?'Ready':'Bind',0,back)}else Go(O(+n),A(A(c,M(fw,a+1.4)),M(sd,b*1.8)),3,'Ready',0,c)}
+  Go(O(2),A(A(c,M(fw,1.6)),M(sd,2.6)),5,'Ready',0,c);Go(O(9),A(A(c,M(fw,2.4)),M(sd,-2.6)),5,'Ready',0,c);
+  Go(J(9),A(A(c,M(fw,-3.3)),M(sd,-.9)),4,'Set',0,c);Go(REF,A(A(c,M(sd,-4.2)),M(fw,-1)),3,0,0,c);
+  ATTB.forEach(([n,a,b])=>Go(J(n),V(c.x+a-2,c.z+BZ(c,b)-4),2,'Set',0,V(60,c.z+b)));
+  [[10,-9],[12,-14.5],[13,-20],[11,-27],[15,-12],[14,7]].forEach(([n,dz])=>Go(O(n),V(Math.min(50.2,c.x+3),c.z+dz),2.5,'Ready',0,c));
+  Pan(V3(c.x+5,13,41),V3(c.x-1,.6,c.z),32)}
+
+const BZ=(r,b)=>{const z=r.z+b;return Math.max(-33,Math.min(33,z))-r.z};
+const ATTB=[[10,-4.5,-3.2],[12,-6.5,-8.8],[15,-8.5,-14],[14,-10,-19.5],[13,-6,11],[11,-8,18]];
+// 途中のフェーズ（早送り）：ラインアウト後のモールの終わり→ポスト前→フェーズ9
+const PK=[V(30.5,27.5),V(33.5,21),V(37,15),V(40,10),V(42.8,6),V(45,2.5),V(45.6,-1.5),V(44.2,2.5),V(46,7)];
+const PC=[2,1,3,5,8,6,1,3,5];
+function PhaseUpd(i,s){const r=PK[i-1],to=PK[i],c=J(PC[i]),pv=J(PC[i-1]),v=sim.v;
+  Go(pv,s<.45?r:A(r,V(-1.5,1.2)),s<.45?1:3,s<.45?'Ground':'Auto',0,to);
+  const bd=[[7,4],[6,8],[4,7],[2,6],[7,4],[4,2],[8,7],[6,4],[7,2]][i];bd.forEach((n,k)=>{if(n==PC[i])return;Go(J(n),s<.6?V(r.x+.25,r.z+(k?.85:-.85)):A(to,V(-2.5-k,(k?2:-2))),s<.6?3:4,s<.6?'Bind':'Auto',0,s<.6?V(60,r.z):to)});
+  if(s<.3)Go(J(9),V(r.x-1.3,r.z-.5),5,'ScrumHalf',0,r);else Go(J(9),A(to,V(-3,1)),5,'Auto',1,to);
+  if(!v['p'+i]&&s>.3&&c.pos.x<J(9).pos.x-.8){v['p'+i]=1;Hold(J(9));Throw(J(9),c,.35,.1)}
+  if(s<.3)Go(c,V(r.x-2.6,r.z+(to.z-r.z)*.25),4,'HandsUp',1,to);else Go(c,to,s>.85?1:5.5,s>.85?'Ground':'Carry',0,V(60,to.z));
+  if(s>.86&&!v['g'+i]){v['g'+i]=1;Ground(V3(to.x-.6,.15,to.z))}
+  const R=s<.5?r:to;[[1,1.1,-.3],[2,1.4,1.8],[3,1.6,-2.4],[4,1.8,4],[5,1.9,-4.6],[6,2,6.8],[7,2.2,-7.2],[8,2.4,9.8],[9,2.3,-10.5],[10,2.6,13.5],[12,2.8,-14],[13,3,18],[14,3.2,-19],[11,3,23],[15,7,0]].forEach(([n,a,b])=>Go(O(n),V(Math.min(50.2,R.x+a),R.z+BZ(R,b)),4.5,'Ready',1,R));
+  ATTB.forEach(([n,a,b])=>Go(J(n),V(R.x+a,R.z+BZ(R,b)),4.5,'Set',1,V(60,R.z+b)));
+  [1,2,3,4,5,6,7,8].forEach((n,k)=>{if(n==PC[i]||n==PC[i-1]||bd.includes(n))return;Go(J(n),V(R.x-3-k%3,R.z+BZ(R,(k%2?1:-1)*(3+k))),4,'Auto',1,R)});
+  Go(REF,V(R.x-2,R.z+5),5,0,0,R);sim.v.a1=Math.min(50.4,R.x);sim.v.a2=50.4;
+  const b=B().pos;Pan(V3(b.x-3,17,41),V3(b.x-1,0,b.z-4),40)}
+function Origin(pre,clock,h,a,title,sub,say){
+  Add(pre+'lo',3,{enter(){LoSet(title,sub,clock,h,a);if(!say)Say('同じラインアウトから。');if(say)Say('反則をタッチに出して、攻め側22mライン上、手前のタッチで攻め側ボールのラインアウト。')}});
+  Add(pre+'throw',1.5,{enter(){Kick(V3(LX,2.3,35.6),V3(LX-.6,4.3,JZ),1.0,2.0);sim.catcher=J(8)},update(s){ThrowUpd(s)},post:ThrowPost,until:s=>s>1.25&&B().mode=='held'});
+  Add(pre+'maul',2.6,{enter(){Hold(J(8));if(say)Say('捕ってすぐモール。少し押して9番が出す。')},update(s){const v=sim.v;v.oIn=Math.min(7,Math.floor(s*2));v.ang=Math.min(.5,s*.14);v.c.add(M(V(Math.cos(v.ang),-Math.sin(v.ang)),.55*DT));if(!v.hook&&s>1.2){v.hook=true;Hold(J(2))}MaulPos(s);ThrowPost(2.5)},until:s=>s>2.4});
+  Add(pre+'m9',.6,{enter(){Ground(V3(sim.v.c.x-1.9,.15,sim.v.c.z));PK[0]=V(sim.v.c.x-1.4,sim.v.c.z)},update(s){MaulPos(4)}});
+  for(let i=1;i<PK.length;i++)Add(pre+'ph'+i,5.6,{slow:3,enter(){if(i==1)Term('早送り（×3）','フェーズ1〜9：近場を何度も突いて、ポストの前まで',3.2);if(say&&i==1)Say('ここからは早送り。FWが近場を突いて、守りをラックの周りに集めます。')},update(s){PhaseUpd(i,s)}});
+}
+
 const RX=45.3,RZ=31;           // ラックの位置
 const DEFL=[[9,1.3,28.6],[2,1.4,26.6],[3,1.6,24.6],[5,1.9,22.4],[4,2.1,20],[10,2.6,16.5],[12,3.3,11],[13,4,5],[11,4.8,-4],[15,7,8],[6,2.2,13.5],[8,2.5,18]];   // 守り（ラックからの x、z）。広い側に並ぶ
 const ATTL=[[9,-1.3,29.6],[10,-6,24],[12,-7,18],[13,-8,12],[11,-9,2],[15,-12,14],[1,-3,26],[3,-3.5,22.5],[2,-4,20],[8,-5,27]];
@@ -393,7 +447,8 @@ function Pick(s,stop){const v=sim.v,c=J(14);const k=v.wp||0;if(k<WAY.length-1&&D
   Go(J(9),A(c.pos,V(-1.6,-1.4)),5,'Auto',1,c.pos);Go(REF,V(RX+1,RZ-4),5,0,0,c.pos);sim.v.a1=50.4}
 
 // ===== うまくいく例 =====
-Add('t1set',2.2,{enter(){RkSet('タッチ際のラックをWTBが拾う','攻め側。何度もフェーズを重ね、手前のタッチから約4m、ゴールまで約5m',61*60+24,34,6);Say('ゴール前、タッチ際で4番が運びます。')},update(s){Carry(s)},until:s=>J(4).pos.x>RX-1});
+Origin('t0',60*60+27,34,6,'タッチ際のラックをWTBが拾う','起点：反則をタッチへ→攻め側22mライン上、手前のタッチのラインアウト',true);
+Add('t1set',2.2,{enter(){RkSet('フェーズ10（ここから実際の速さ）','手前のタッチから約4m、ゴールまで約5m',61*60+24,34,6);Say('フェーズ10。ゴール前、タッチ際で4番が運びます。')},update(s){Carry(s)},until:s=>J(4).pos.x>RX-1});
 Add('t1ruck',4.2,{enter(){Ground(V3(RX-.6,.15,RZ));sim.catcher=null;Say('ラック。守りはラックの広い側に並びます。');Term('守りの並び','広い側に人をそろえる。タッチ側（狭い側）は守りの14番1人',3)},
   update(s){RuckUpd(s,false);if(s>2&&!sim.v.gp){sim.v.gp=1;Term('タッチ側が空いた','守りの14番も広い側へ寄った。ラックの横には攻めの14番',2.6)}}});
 Add('t1pick',2,{enter(){Hold(J(14));Say('14番が自分で拾って、タッチ側へ！')},update(s){Pick(s,false)},until:s=>J(14).pos.x>49.6});
@@ -409,14 +464,15 @@ Add('r1try',1.4,{slow:.5,enter(){const h=J(14),g=V(Math.min(51.4,Math.max(h.pos.
 Add('t1ana',5,{enter(){CamRk(5);Ana('うまくいった理由','①近場を何度も攻めて、守りを広い側に集めた ②タッチ側の守りまで寄って空いた ③ラックの横にいた14番が、9番を待たずに自分で拾った。→ゴール前でフェーズを重ねられるチームの型')}});
 
 // ===== 止められる例（守りの14番がタッチ側に残る） =====
-Add('t2set',2.2,{enter(){RkSet('同じ型で、良い守りに止められる','守りの14番がタッチ側に残っている',66*60+5,34,6);Say('同じタッチ際のラック。今度は守りの14番がタッチ側に残っています。')},update(s){Carry(s)},until:s=>J(4).pos.x>RX-1});
+Origin('t3',65*60+8,34,6,'同じ型で、良い守りに止められる','同じラインアウトから',false);
+Add('t2set',2.2,{enter(){RkSet('フェーズ10（ここから実際の速さ）','今度は守りの14番がタッチ側に残っている',66*60+5,34,6);Say('同じタッチ際のラック。今度は守りの14番がタッチ側に残っています。')},update(s){Carry(s)},until:s=>J(4).pos.x>RX-1});
 Add('t2ruck',4.2,{enter(){Ground(V3(RX-.6,.15,RZ));sim.catcher=null},update(s){RuckUpd(s,true)}});
 Add('t2pick',2,{enter(){Hold(J(14));Say('14番が拾ってタッチ側へ。でも守りの14番が待っていた！')},update(s){Pick(s,true);if(D2(O(14).pos,J(14).pos)<1.1&&!sim.v.hit){sim.v.hit=1;Pow(A(J(14).pos,V3(0,1.2,0)),'ドスン！')}},until:s=>sim.v.hit});
 Add('t2stop',3.6,{enter(){const c=J(14);sim.v.tp=c.pos.clone();Term('タッチの外へ押し出された','守りの14番が残っていて、タッチ側へ押し出した。相手ボールのラインアウト',3.2);Say('止められた！タッチの外へ押し出されました。')},
   update(s){const tp=sim.v.tp;const out=V(tp.x+.6,Math.min(36,tp.z+2.2));Go(J(14),out,3,s<.5?'Carry':'Ground',0,V(60,tp.z));Go(O(14),A(out,V(-.4,-.6)),3,s<.5?'Tackle':'Ground',0,out);
     if(s>.6&&!sim.v.ar){sim.v.ar=1}if(sim.v.ar)AR1.arm2={e:Math.PI*.47,r:.15};Go(REF,V(tp.x-2,tp.z-4),4,0,0,tp)}});
 Add('t2ana',5,{enter(){AR1.arm2=null;Ana('止められた理由','守りの14番がタッチ側に残り、ラックの横の攻めの14番を見ていた。→9番が出して広い側へ回せば、今度は広い側が1人少ない')}});
-const CHAP=[['t1set','うまくいく例'],['r1set','リプレイ（スロー）'],['t2set','止められる例']];
+const CHAP=[['t0lo','うまくいく例'],['r1set','リプレイ（スロー）'],['t3lo','止められる例']];
 
 // ---------- 1コマ進める ----------
 function tickPlayer(p,dt){
