@@ -337,7 +337,7 @@ function freshSim(){return{t:0,vt:0,bi:-1,bt:0,done:false,catcher:null,focus:nul
   ball:{mode:'ground',pos:V3(0,.16,0),up:true,holder:null,f:null,done:true,vy:0},
   cam:{type:'wide',until:0,pos:null,look:null,seq:0},
   hud:{say:'',term:null,choice:null,shot:null,big:null,cut:null,pow:null},v:{}}}
-function resetPlayer(p){p.tkSide=null;p.tkT=-9;p.lungeT=-9;p.place=false;p.tryReach=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.arm2=null;p.faceLock=null;p.high=false;p.max=6}
+function resetPlayer(p){p.tkSide=null;p.scrLunge=0;p.tkT=-9;p.lungeT=-9;p.place=false;p.tryReach=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.arm2=null;p.faceLock=null;p.high=false;p.max=6}
 function Place(p,pos,face,pose){resetPlayer(p);p.pos.set(pos.x,0,pos.z);p.target.copy(p.pos);p.pose=pose||'Auto';p.face=face.clone();p.yaw=Math.atan2(face.x-pos.x,face.z-pos.z);p.touchT=sim.t}
 // バックスのタックルは横から（12/31 柴さん: 正面から当たるだけにしない）。キャリアの横（タックラーがいた側）の腰に肩を当て、倒れた後もその横に寝る。
 // 正面にいたときはカメラと反対側（-z）から入る。FWは台本どおり。
@@ -623,11 +623,14 @@ Add('scrumpush',3.2,{enter(){Say('相手9番は右側。日本は左側を押し
 // スクラムのブレイク：8番とボールが出た側のFL → LO → 反対のFLは外へ → 最後にフロントロー
 function FBrun(){const q=O(12).pos,w=O(13).pos;Go(O(15),V(Math.max(q.x,w.x)+3.5,(q.z+w.z)/2+1.5),6.5,'Auto',1,V(q.x-20,q.z))}
 function ScrumBreak(){const v=sim.v,t=sim.t-v.outT,b=B().pos,sc=v.sc;
-  [[SC,7,6,1],[JP,6,7,-1]].forEach(([tm,open,blind,f])=>{const P=n=>tm[n-1],jp=f<0;
-    [8,open].forEach(n=>Go(P(n),A(b,V(jp?-1.6:2.2,n==8?-1.2:1.2)),7.2,'Auto',1));
-    if(t<.4)PackPose(jp,jp?.5:-.5,[blind]);else Go(P(blind),A(sc,V(jp?-3:4,16)),6.2,'Auto',1);
-    if(t<.7)PackPose(jp,jp?.5:-.5,[4,5]);else[4,5].forEach((n,i)=>Go(P(n),A(b,V(jp?-4:5,i?2.5:-2.5)),6,'Auto'));
-    if(t<1.1)PackPose(jp,jp?.5:-.5,[1,2,3]);else[1,2,3].forEach((n,i)=>Go(P(n),A(sc,V(jp?-1.5:2,5+i*2.5)),4.5,'Auto'))})}
+  // 離れる順と秒（東芝・日野・リコーの映像、1/1）：ボールを出した側＝出た側のFL 0.15秒→8番 0.45→反対FL 0.8→LO 1.0→フロントロー 1.6。
+  // 守りのパックは相手9番のパスの0.3〜0.9秒後に離れ、フロントローは最後（1.6）
+  [[SC,7,6,1,[.15,.45,.8,1.0,1.6]],[JP,6,7,-1,[.35,.5,.7,.9,1.6]]].forEach(([tm,open,blind,f,T])=>{const P=n=>tm[n-1],jp=f<0,hold=ns=>PackPose(jp,jp?.5:-.5,ns);
+    if(t<T[0])hold([open]);else Go(P(open),A(b,V(jp?-1.6:2.2,1.2)),7.2,'Auto',1);
+    if(t<T[1])hold([8]);else Go(P(8),A(b,V(jp?-1.6:2.2,-1.2)),7.2,'Auto',1);
+    if(t<T[2])hold([blind]);else Go(P(blind),A(sc,V(jp?-3:4,16)),6.2,'Auto',1);
+    if(t<T[3])hold([4,5]);else[4,5].forEach((n,i)=>Go(P(n),A(b,V(jp?-4:5,i?2.5:-2.5)),6,'Auto'));
+    if(t<T[4])hold([1,2,3]);else[1,2,3].forEach((n,i)=>Go(P(n),A(sc,V(jp?-1.5:2,5+i*2.5)),4.5,'Auto'))})}
 Add('rush',3.0,{enter(){sim.v.outT=sim.t;Hold(O(9));Throw(O(9),O(10),.6,.5);sim.focus=null;Cam.ExtraWide();Term('ラッシュ','内側が一気に前へ。外は遅れて上がる',2.6);Say('ボールが出た！日本はラッシュ。内側の10番・12番が一気に前へ。')},
   update(s){Go(O(10),A(O(10).pos,V(-3,.4)),5,'HandsUp');[[12,.3],[13,.6],[14,.9]].forEach(([n,d])=>Go(O(n),s<d?O(n).pos:A(O(n).pos,V(-4,0)),5,n==12&&s>=d?'HandsUp':'Set'));
     Go(J(10),A(O(10).pos,V(-1.5,-.5)),7.2,'Ready',1);Go(J(12),A(A(O(12).pos,M(O(12).vel,.3)),V(-1.5,0)),7.8,'Ready',1);Go(J(13),A(J(13).pos,V(4,0)),5,'Ready');FBrun();
@@ -645,7 +648,9 @@ Add('knockon',2.6,{enter(){const v=sim.v,p=O(12).pos.clone();v.ko=A(p,V(-3,.6));
 // ターンオーバー：相手は守りの準備ができていない → キックではなく、空いた外へパスと走りで攻める
 function Celebrate(h,s,others){const c=h.pos;let k=0;JP.forEach(p=>{if(p===h)return;const d=D2(p.pos,c);if(d>32&&!others)return;const a=k++*0.9+.3,R=1.1+(k%3)*.55;
   Go(p,A(c,V(-Math.cos(a)*R,Math.sin(a)*R)),d<4?2.5:7.5,d<3?'Cheer':'Auto',d>4,c)});if(s>1.2)Go(h,h.pos,1,'Cheer')}
-function Scramble(skip){const b=B().pos;SC.forEach(p=>{if(skip.includes(p.num)||p.pose=='Ground')return;Go(p,V(Math.min(p.pos.x+10,46),lerp(p.pos.z,b.z,.03)),p.num<=8?3.2:4.2,'Auto',p.num>8)})}
+function Scramble(skip){const b=B().pos,bh=sim.ball.mode=='held'?sim.ball.holder:null;SC.forEach(p=>{if(skip.includes(p.num)||p.pose=='Ground')return;
+  // 走り抜けるボール持ちのすぐ横にいる守りは、見送らずに低く飛び込む（外れても Lunge→Ground、素通りにしない）
+  if(bh&&bh.team=='J'&&!p.scrLunge&&Math.abs(p.pos.z-bh.pos.z)<2.2&&Math.abs(p.pos.x-bh.pos.x)<1.8){p.scrLunge=1;Go(p,A(bh.pos,M(bh.vel,.15)),5,'Lunge',0,bh.pos);return}Go(p,V(Math.min(p.pos.x+10,46),lerp(p.pos.z,b.z,.03)),p.num<=8?3.2:4.2,'Auto',p.num>8)})}
 function Support(skip){const b=B().pos;[[6,-4,-2],[8,-5,2],[7,-6,-5],[9,-5,-1],[4,-8,1],[5,-8,-3]].forEach(([n,dx,dz])=>{if(skip.includes(n))return;Go(J(n),A(b,V(dx,dz)),6.2,'Auto')});
   Go(J(14),V(b.x-8,-16),6.5,'Auto');Go(REF,A(b,V(-6,-7)),6.5,0,0,b)}
 Add('turnover',2.2,{enter(){const ko=sim.v.ko;Place(J(13),A(ko,V(-.6,.3)),A(ko,V(10,0)),'Carry');Hold(J(13));Cam.Wide();
@@ -672,7 +677,7 @@ Add('wingrun',7,{enter(){Hold(J(11));Cam.Wide();Say('11番がタッチ際を走�
 Add('pass15',.8,{enter(){Throw(J(11),J(15),.45,.3);Term('内へのサポート','15番を引きつけて、内側を走り込んだ味方へ',2.8);Say('15番がタックル！11番は倒される直前に、内側の日本15番へ！')},
   update(s){const v=sim.v;if(!v.pw5&&D2(O(15).pos,J(11).pos)<1.6){v.pw5=1;Pow(A(J(11).pos,V3(0,1.2,0)),'ドスン！')}Go(J(11),A(J(11).pos,V(1.2,0)),3,s>.35?'Ground':'Auto');Go(O(15),A(J(11).pos,V(.35,-.45)),7.5,s<.4?'Tackle':'Ground',0,J(11).pos);Go(J(15),A(J(15).pos,V(5,-.8)),9,'HandsUp',1);Scramble([15,12]);},until:s=>!sim.catcher});
 Add('finish',6,{enter(){Hold(J(15));Cut(J(15),'日本 15番　抜けた！',1.3);Say('日本15番が抜けた！誰も追いつけません！')},
-  update(s){const c=J(15);Go(c,V(53,Math.max(16.5,c.pos.z-1.5)),9,'Carry',1);if(s<1.1){Go(O(15),O(15).pos,1,'Ground');Go(J(11),J(11).pos,1,'Ground')}else{Go(O(15),A(c.pos,V(-3,3)),7,'Auto',1);Go(J(11),A(c.pos,V(-4,4)),6,'Auto')}Scramble([15,12]);Go(REF,A(c.pos,V(-8,-6)),7)},
+  update(s){const c=J(15);Go(c,V(53,Math.max(16.5,c.pos.z-1.5)),9,'Carry',1);if(s<1.1){Go(O(15),O(15).pos,1,'Ground');Go(J(11),J(11).pos,1,'Ground')}else{Go(O(15),A(c.pos,V(-3,3)),7,'Auto',1);Go(J(11),A(c.pos,V(-4,4)),6,'Auto')}Scramble([15]);Go(REF,A(c.pos,V(-8,-6)),7)},
   until:s=>J(15).pos.x>50.8});
 Add('try2',4.2,{enter(){const g=A(J(15).pos,V(.8,0));g.y=0;Go(J(15),g,3,'Ground',0,A(g,V(3,0)));Ground(A(g,V3(.8,.15,0)));Score(12,0);Big('TRY!','日本 12 - 0');Place(REF,A(g,V(-1,-5)),g);
   Term('トライ！','レフリーが片手を真上に上げて笛を吹く',3.6);Say('トライ！仲間が駆け寄って喜びます。ラッシュでノックオンを誘い、ターンオーバーから外へ、そして内へ。日本、12対0。');
