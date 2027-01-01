@@ -92,6 +92,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #f5a524;outline-offse
 
 <script>window.LOOKSTYLE=2</script>
 <script src="three.min.js"></script>
+<!-- 顔の部品（製品ソース rugby-hc-game の src/data/faces.js を esbuild でまとめたもの） -->
+<script>(()=>{function y(i){let o=1779033703,n=3144134277,r=1013904242,t=2773480762;for(let a=0;a<i.length;a++){let c=i.charCodeAt(a);o=n^Math.imul(o^c,597399067),n=r^Math.imul(n^c,2869860233),r=t^Math.imul(r^c,951274213),t=o^Math.imul(t^c,2716044179)}return o=Math.imul(r^o>>>18,597399067),n=Math.imul(t^n>>>22,2869860233),r=Math.imul(o^r>>>17,951274213),t=Math.imul(n^t>>>19,2716044179),[(o^n^r^t)>>>0,(n^o)>>>0,(r^o)>>>0,(t^o)>>>0]}function p(i){let[o,n,r,t]=y(String(i)),a=()=>{o>>>=0,n>>>=0,r>>>=0,t>>>=0;let e=o+n|0;return o=n^n>>>9,n=r+(r<<3)|0,r=r<<21|r>>>11,t=t+1|0,e=e+t|0,r=r+e|0,(e>>>0)/4294967296};for(let e=0;e<12;e++)a();let c={seed:String(i),next:a,chance:e=>a()<e,int:(e,l)=>e+Math.floor(a()*(l-e+1)),range:(e,l)=>e+a()*(l-e),pick:e=>e[Math.floor(a()*e.length)],normal:(e=0,l=1)=>{let s=1-a(),d=a();return e+l*Math.sqrt(-2*Math.log(s))*Math.cos(2*Math.PI*d)},weighted:e=>{let l=e.reduce((d,[,f])=>d+Math.max(0,f),0),s=a()*l;for(let[d,f]of e)if(s-=Math.max(0,f),s<0)return d;return e[e.length-1][0]},fork:e=>p(`${c.seed}/${e}`)};return c}var h={shape:["round","oval","long","square","wide","jaw","heart","pear"],brow:["straight","thick","thin","angry","arched","bushy","short","uni","sad","split"],eyes:["dot","oval","narrow","round","sharp","sleepy","big","smile","deep","wide"],nose:["small","button","wide","long","hook","broken","flat","pointed"],mouth:["line","smile","grin","frown","open","smirk","wide","small","gap"],ears:["normal","small","big","cauliflower","cauliflowerBoth"],hair:["crop","buzz","bald","side","curly","afro","bun","long","mohawk","spiky","wavy","braids","mullet","receding"],beard:["none","stubble","full","goatee","mustache","chin","long"],extra:["none","tape","scrumCap","scar","plaster","headband","freckles","bruise"]},C=["#f6dcc4","#efc9a6","#e3b48a","#d39d72","#bf8560","#a36c49","#875538","#6b4029","#52301f"],M=["#141010","#2a1d14","#4a3020","#6b4a2a","#9a6a3a","#c9a060","#b8442a","#8a8a8a"],R={europe:{skin:[4,6,4,2,1,1,.6,.4,.3],hairColor:[1,3,4,3,2,1.2,.8,.5],hair:{curly:.6,afro:.3,braids:.2},beard:1.1},eastEu:{skin:[2,5,5,3,1,.6,.3,.2,.1],hairColor:[4,5,3,1.5,.5,.2,.1,.4],hair:{buzz:1.5,curly:.5,afro:.2,braids:.2},beard:1.6},oceania:{skin:[1.5,2,2,2.5,2.5,2.5,2,1,.5],hairColor:[5,4,2,1,.5,.4,.2,.2],hair:{curly:1.6,afro:1,bun:1.5,braids:1.2},beard:1.3},pacific:{skin:[.3,.5,1,2,3,4,3.5,2,1],hairColor:[7,4,1.5,.6,.3,.3,.1,.1],hair:{curly:2,afro:1.5,bun:2,braids:1.6,mohawk:1.2},beard:1.4},africa:{skin:[2.5,3,2,1.5,1.5,2,2.5,2.5,2],hairColor:[5,4,2,1,.5,.6,.2,.2],hair:{buzz:1.6,afro:1,braids:1},beard:1.2},americas:{skin:[2,3.5,4,3,2,1,.6,.4,.3],hairColor:[3,4,3,2,1,.6,.3,.3],hair:{curly:.9,wavy:1.3},beard:1.2},asia:{skin:[2.5,4,4,2,1,.8,.8,.5,.3],hairColor:[8,3,1,.3,.2,.2,.1,.3],hair:{side:1.4,spiky:1.3,crop:1.3,curly:.5,afro:.3,braids:.3},beard:.6}},O={FIJ:"pacific",SAM:"pacific",TGA:"pacific",NZL:"oceania",AUS:"oceania",GEO:"eastEu",ROU:"eastEu",RSA:"africa",ZIM:"africa",ARG:"americas",URU:"americas",CHI:"americas",USA:"americas",CAN:"americas",JPN:"asia",HKG:"asia"},v=i=>O[i]||"europe";function A(i){return i<=3?"frontRow":i<=5?"lock":i<=8?"backRow":i===9||i===10?"halfBack":i<=13?"centre":"outside"}var N={frontRow:{shape:{square:4,wide:4,jaw:2,round:2,pear:2,oval:.5,long:.3,heart:.2},ears:{cauliflower:3,cauliflowerBoth:2.5,normal:2,small:1},extra:{tape:1.2,scrumCap:1.5,bruise:1,scar:1},nose:{broken:2.5,flat:2,wide:2},neck:1,hair:{buzz:2,bald:1.5,receding:1.2,long:.4,braids:.6}},lock:{shape:{long:3,jaw:3,square:2,oval:1.5,wide:1},ears:{cauliflower:2.5,cauliflowerBoth:2,normal:2.5},extra:{tape:3,scrumCap:1.5,headband:1.2,scar:.8},nose:{broken:1.5,long:1.5},neck:.85,hair:{}},backRow:{shape:{jaw:3,square:2.5,oval:2,long:1.5,wide:1.2},ears:{cauliflower:2,cauliflowerBoth:1,normal:3},extra:{tape:1.6,scrumCap:1.2,bruise:1,scar:.8},nose:{broken:1.3},neck:.8,hair:{mullet:1.2,long:1.2}},halfBack:{shape:{oval:3,round:2.5,heart:2,long:1,square:.5,wide:.3},ears:{normal:6,small:2,big:1,cauliflower:.3},extra:{headband:1,freckles:1.2,scrumCap:.4,plaster:.8},nose:{small:2,button:2,pointed:1.5},neck:.45,hair:{side:1.6,spiky:1.4,wavy:1.3,bald:.3}},centre:{shape:{oval:2.5,jaw:2.5,square:1.5,heart:1.5,round:1},ears:{normal:5,cauliflower:.8,big:1},extra:{plaster:1,headband:.8,scar:.6},nose:{pointed:1,broken:.8},neck:.6,hair:{long:1.2,mohawk:1.2}},outside:{shape:{oval:3,heart:2.5,long:2,round:1.2,square:.4,wide:.2},ears:{normal:6,small:1.5,big:1,cauliflower:.2},extra:{headband:1.4,freckles:1,plaster:.6},nose:{small:2,pointed:2},neck:.4,hair:{long:1.6,wavy:1.4,braids:1.2,mullet:1,afro:1.1}}};function u(i,o,n={}){let r=o.map(a=>n[a]??1),t=i.next()*r.reduce((a,c)=>a+c,0);for(let a=0;a<o.length;a++)if(t-=r[a],t<0)return o[a];return o[o.length-1]}function k(i,o){let n=i.next()*o.reduce((r,t)=>r+t,0);for(let r=0;r<o.length;r++)if(n-=o[r],n<0)return r;return o.length-1}function w(i,o,{nation:n="JPN",num:r=10,age:t=26}={}){let a=p(`${i}|${o}`),c=R[v(n)],e=A(r),l=N[e],s={...l.hair,...Object.fromEntries(Object.entries(c.hair).map(([m,x])=>[m,x*(l.hair[m]??1)]))};t>=31&&(s.receding=(s.receding??1)*2.2,s.bald=(s.bald??1)*1.8);let d=Math.min(.8,.32*c.beard*(e==="frontRow"||e==="lock"?1.3:1)),f=a.chance(d)?u(a,h.beard.slice(1),{stubble:3,full:2,goatee:1.2,chin:1,mustache:.6,long:.5}):"none",g={frontRow:.6,lock:.65,backRow:.5,halfBack:.3,centre:.3,outside:.3}[e],b={shape:u(a,h.shape,l.shape),skin:C[k(a,c.skin)],hair:u(a,h.hair,s),hairColor:M[t>=33&&a.chance(.35)?7:k(a,c.hairColor)],brow:u(a,h.brow),eyes:u(a,h.eyes),nose:u(a,h.nose,l.nose),mouth:u(a,h.mouth),ears:u(a,h.ears,l.ears),beard:f,extra:a.chance(g)?u(a,h.extra.slice(1),l.extra):"none",neck:+(l.neck*(.85+a.next()*.3)).toFixed(2),width:+(.92+a.next()*.16+(e==="frontRow"?.06:0)).toFixed(2),browLift:+(a.next()*2-1).toFixed(2),eyeGap:+(a.next()*2-1).toFixed(2),group:e};return b.extra==="scrumCap"&&(b.hair==="afro"||b.hair==="bun")&&(b.extra="tape"),b}window.makeFace=w;})();</script>
 <script>
 {
 const STYLE=window.LOOKSTYLE||0;
@@ -127,31 +129,85 @@ crowd.wrapS=T.RepeatWrapping;crowd.repeat.set(6,1);
 [-66,66].forEach(x=>{const st=new T.Mesh(new T.BoxGeometry(10,16,100),toon(0xffffff,crowd));st.position.set(x,8,0);S.add(st)});
 
 // ---------- 2頭身の選手 ----------
-const LOOK={J:{shirt:'#d7192e',hoop:'#ffffff',short:0xf4f4f4,num:'#1b2a5c'},S:{shirt:'#1b2a5c',short:0xf4f4f4,num:'#ffffff'},R:{shirt:'#18a58a',short:0x111111,num:'#fff'}};
+const LOOK={J:{nation:'JPN',shirt:'#d7192e',hoop:'#ffffff',short:0xf4f4f4,num:'#1b2a5c'},S:{nation:'SCO',shirt:'#1b2a5c',short:0xf4f4f4,num:'#ffffff'},R:{shirt:'#18a58a',short:0x111111,num:'#fff'}};
 const SKIN=[0xf1c9a5,0xe5b48c,0xd39b72,0xf6d6b8,0xb9805a];
 const shirtTex={};['J','S','R'].forEach(k=>shirtTex[k]=tex(128,128,(g,W,H)=>{g.fillStyle=LOOK[k].shirt;g.fillRect(0,0,W,H);if(k=='J'){g.fillStyle=LOOK[k].hoop;for(let y=10;y<H;y+=36)g.fillRect(0,y,W,14)}}));
 const shadowM=new T.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false});
 const ALL=[], JP=[], SC=[];
+
+// ---------- 顔（部品の組み合わせ、1/1） ----------
+// ?faces=0 で前の頭（全員同じ顔）に戻る。?faceSeed=xxx で別の顔ぶれ。部品と割合は製品ソースの src/data/faces.js。
+const FACES_ON=new URLSearchParams(location.search).get('faces')!=='0'&&typeof makeFace=='function';
+const FACE_SEED=new URLSearchParams(location.search).get('faceSeed')||'faces-1';
+const HEAD_SCALE={round:[1,1,1],oval:[.94,1.02,.98],long:[.88,1.08,.95],square:[1.04,.97,1.02],wide:[1.1,.93,1.02],jaw:[1.02,1,1.02],heart:[.97,1,.97],pear:[1.04,.96,1.03]};
+function buildFace(head,f,skin){
+  const hx=num=>parseInt(num.slice(1),16),hairM=toon(hx(f.hairColor)),dark=toon(0x111111);
+  const [sx,sy,sz]=HEAD_SCALE[f.shape]||[1,1,1],w=sx*f.width;
+  const skull=new T.Mesh(new T.SphereGeometry(.5,24,18),skin);skull.scale.set(w,sy,sz);head.add(skull);
+  if(f.shape=='jaw'||f.shape=='square'||f.shape=='pear'){const j=new T.Mesh(new T.SphereGeometry(.34,16,12),skin);j.scale.set(w*1.15,.7,1);j.position.set(0,-.24,.1);head.add(j)}
+  // 髪
+  const cap=(r,rx,op)=>{const m=new T.Mesh(new T.SphereGeometry(r,20,14,0,Math.PI*2,0,Math.PI*.5),op?hairM:hairM);m.rotation.x=rx;m.position.z=-.03;m.scale.set(w,sy,sz);head.add(m);return m};
+  const hs=f.hair;
+  if(f.extra=='scrumCap'){const c=new T.Mesh(new T.SphereGeometry(.54,20,14,0,Math.PI*2,0,Math.PI*.58),dark);c.rotation.x=-.2;c.scale.set(w,sy,sz);head.add(c)}
+  else if(hs=='bald'){}
+  else if(hs=='buzz'){cap(.506,-.4).material=toon(hx(f.hairColor));}
+  else if(hs=='receding'){cap(.515,-.95)}
+  else if(hs=='afro'){const a=new T.Mesh(new T.SphereGeometry(.66,18,14),hairM);a.position.set(0,.2,-.12);a.scale.set(w,.9,1);head.add(a)}
+  else{cap(.52,-.35);
+    if(hs=='bun'){const b=new T.Mesh(new T.SphereGeometry(.17,12,10),hairM);b.position.set(0,.5,-.25);head.add(b)}
+    if(hs=='mohawk'){const m=new T.Mesh(new T.BoxGeometry(.13,.2,.75),hairM);m.position.set(0,.5,-.05);head.add(m)}
+    if(hs=='spiky')for(let i=0;i<7;i++){const c=new T.Mesh(new T.ConeGeometry(.08,.2,6),hairM);const a=i/7*Math.PI*2;c.position.set(Math.cos(a)*.25*w,.52,Math.sin(a)*.25-.05);head.add(c)}
+    if(hs=='curly')for(let i=0;i<9;i++){const c=new T.Mesh(new T.SphereGeometry(.12,8,6),hairM);const a=i/9*Math.PI*2;c.position.set(Math.cos(a)*.34*w,.36,Math.sin(a)*.34-.06);head.add(c)}
+    if(hs=='long'||hs=='braids'||hs=='mullet'){const l=new T.Mesh(new T.CylinderGeometry(.42*w,.38*w,hs=='mullet'?.45:.7,14,1,true,Math.PI*.55,Math.PI*.9),hairM);l.position.set(0,hs=='mullet'?-.15:-.2,-.05);l.material.side=T.DoubleSide;head.add(l)}}
+  // テープ・ヘッドバンド
+  if(f.extra=='tape'||f.extra=='headband'){const t=new T.Mesh(new T.CylinderGeometry(.515,.515,f.extra=='tape'?.14:.09,20,1,true),toon(0xf2f2f2));t.material.side=T.DoubleSide;t.position.y=.2;t.scale.set(w,1,sz);head.add(t)}
+  // 目・眉・鼻・口
+  const eyeM=dark,eyes=[],brows=[],gap=.17+f.eyeGap*.02,fz=.47*sz;
+  const eyeSY={narrow:.45,sleepy:.6,smile:.55,big:1.6,round:1.35,wide:1.2,sharp:.8,deep:1.1,dot:.9}[f.eyes]??1.25;
+  const eyeSX={big:1.3,round:1.15,wide:1.35,dot:.8,narrow:1.25}[f.eyes]??.85;
+  [-1,1].forEach(s=>{const e=new T.Mesh(new T.SphereGeometry(.07,10,10),eyeM);e.scale.set(eyeSX,eyeSY,.5);e.position.set(s*gap*w,.02,fz);head.add(e);eyes.push(e);
+    const bl={short:.11,uni:.24,bushy:.2}[f.brow]??.17,bt={thick:.07,bushy:.08,thin:.025,uni:.055}[f.brow]??.04;
+    const b=new T.Mesh(new T.BoxGeometry(bl,bt,.04),eyeM);b.position.set(s*(f.brow=='uni'?.1:gap)*w,.17,fz);head.add(b);brows.push(b)});
+  const noseR={small:.04,button:.06,wide:.07,long:.045,hook:.05,broken:.06,flat:.065,pointed:.045}[f.nose]||.045;
+  const nose=new T.Mesh(new T.SphereGeometry(noseR,10,8),toon(Math.round(hx(f.skin)*1)&0xffffff));nose.material.color.multiplyScalar(.85);
+  nose.scale.set(f.nose=='wide'||f.nose=='flat'?1.6:1,f.nose=='long'?1.5:1,1);nose.position.set(f.nose=='broken'?.03:0,-.08,fz+.02);head.add(nose);
+  const mouthX={wide:1.5,small:.5,grin:1.2,smile:1.1,gap:1.1}[f.mouth]??1,mouthY={open:2.2,grin:1.6,gap:1.6}[f.mouth]??1;
+  const mouth=new T.Mesh(new T.BoxGeometry(.14,.035,.03),toon(0x7a2a2a));mouth.position.set(0,-.2,fz);head.add(mouth);
+  // 耳（つぶれた耳はふくらんで色が濃い）
+  const ear=new T.SphereGeometry(.09,8,8);[-1,1].forEach(s=>{const c=f.ears=='cauliflowerBoth'||(f.ears=='cauliflower'&&s<0);const e=new T.Mesh(ear,skin);
+    const k=f.ears=='big'?1.25:f.ears=='small'?.8:c?1.3:1;e.scale.set(k*(c?1.2:1),k,k);e.position.set(s*.5*w,0,0);head.add(e);
+    if(c){const l=new T.Mesh(new T.SphereGeometry(.05,6,6),toon(hx(f.skin)));l.material.color.multiplyScalar(.8);l.position.set(s*.57*w,.03,.02);head.add(l)}});
+  // ひげ
+  if(f.beard!='none'){const bm=toon(hx(f.hairColor));if(f.beard=='stubble'){bm.transparent=true;bm.opacity=.35}
+    const g=f.beard=='mustache'?new T.BoxGeometry(.2,.05,.03):f.beard=='goatee'||f.beard=='chin'?new T.SphereGeometry(.13,10,8):new T.SphereGeometry(.5,20,10,Math.PI*1.2,Math.PI*.6,Math.PI*.55,Math.PI*.35);
+    const m=new T.Mesh(g,bm);if(f.beard=='mustache')m.position.set(0,-.14,fz+.01);else if(f.beard=='goatee'||f.beard=='chin'){m.position.set(0,-.34,.36*sz);m.scale.set(f.beard=='chin'?1.6:1,.8,.6)}else{m.scale.set(w*1.03,sy*(f.beard=='long'?1.15:1.02),sz*1.03)}head.add(m)}
+  const tilt={angry:.22,sad:-.2}[f.brow]??0;
+  const hair=new T.Mesh(new T.BufferGeometry(),hairM);hair.visible=false;head.add(hair);
+  return {eyes,brows,mouth,hair,ear,faceK:{browY:.17+f.browLift*.02,tilt,eyeSY,mouthX,mouthY}}}
 function makePlayer(team,num){
   const lk=LOOK[team],root=new T.Group(),piv=new T.Group();root.add(piv);
-  const skin=toon(SKIN[(num*7+(team=='S'?3:team=='R'?1:0))%5]);
+  const FACE=FACES_ON&&team!='R'?makeFace(FACE_SEED,'face:'+LOOK[team].nation+':'+num,{nation:LOOK[team].nation,num,age:22+(num*7+(team=='S'?5:0))%13}):null;
+  const skin=toon(FACE?parseInt(FACE.skin.slice(1),16):SKIN[(num*7+(team=='S'?3:team=='R'?1:0))%5]);
   const torso=new T.Mesh(new T.CylinderGeometry(.34,.4,.52,16),toon(0xffffff,shirtTex[team]));torso.position.y=.26;piv.add(torso);
   const shorts=new T.Mesh(new T.CylinderGeometry(.41,.38,.2,16),toon(lk.short));shorts.position.y=-.02;piv.add(shorts);
   if(team!='R'){const nt=tex(64,64,g=>{g.font='900 44px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle=team=='J'?'#fff':'#0000';g.strokeText(num,32,34);g.fillStyle=lk.num;g.fillText(num,32,34)});
     const nb=new T.Mesh(new T.PlaneGeometry(.42,.42),new T.MeshBasicMaterial({map:nt,transparent:true}));nb.position.set(0,.3,-.385);nb.rotation.y=Math.PI;piv.add(nb)}
-  const head=new T.Group();head.position.y=.92;piv.add(head);
+  const head=new T.Group();head.position.y=.92;piv.add(head);let eyes,brows,mouth,faceK,hair,ear;
+  if(FACE){({eyes,brows,mouth,faceK,hair,ear}=buildFace(head,FACE,skin))}else{
   head.add(new T.Mesh(new T.SphereGeometry(.5,24,18),skin));
-  const hair=new T.Mesh(new T.SphereGeometry(.52,20,14,0,Math.PI*2,0,Math.PI*.5),toon(team=='R'?0x777777:[0x2a1d14,0x4a3020,0x111111,0x6b4a2a][num%4]));hair.rotation.x=-.35;hair.position.z=-.03;head.add(hair);
-  const eyeM=toon(0x111111),eyes=[],brows=[];
+  hair=new T.Mesh(new T.SphereGeometry(.52,20,14,0,Math.PI*2,0,Math.PI*.5),toon(team=='R'?0x777777:[0x2a1d14,0x4a3020,0x111111,0x6b4a2a][num%4]));hair.rotation.x=-.35;hair.position.z=-.03;head.add(hair);
+  const eyeM=toon(0x111111);eyes=[];brows=[];
   [-1,1].forEach(s=>{const e=new T.Mesh(new T.SphereGeometry(.07,10,10),eyeM);e.scale.set(.85,1.25,.5);e.position.set(s*.17,.02,.47);head.add(e);eyes.push(e);
     const b=new T.Mesh(new T.BoxGeometry(.17,.04,.04),eyeM);b.position.set(s*.17,.17,.47);head.add(b);brows.push(b)});
-  const mouth=new T.Mesh(new T.BoxGeometry(.14,.035,.03),toon(0x7a2a2a));mouth.position.set(0,-.2,.47);head.add(mouth);
-  const ear=new T.SphereGeometry(.09,8,8);[-1,1].forEach(s=>{const e=new T.Mesh(ear,skin);e.position.set(s*.5,0,0);head.add(e)});
+  mouth=new T.Mesh(new T.BoxGeometry(.14,.035,.03),toon(0x7a2a2a));mouth.position.set(0,-.2,.47);head.add(mouth);
+  ear=new T.SphereGeometry(.09,8,8);[-1,1].forEach(s=>{const e=new T.Mesh(ear,skin);e.position.set(s*.5,0,0);head.add(e)});
+  faceK={browY:.17,tilt:0,eyeSY:1.25,mouthX:1,mouthY:1}}
   const hands=[-1,1].map(()=>{const h=new T.Mesh(new T.SphereGeometry(.14,12,10),skin);root.add(h);return h});
   const bootM=toon(0x151515),feet=[-1,1].map(()=>{const f=new T.Mesh(new T.SphereGeometry(.14,12,10),bootM);f.scale.set(1.1,.75,1.8);root.add(f);return f});
   const sh=new T.Mesh(new T.CircleGeometry(.62,20),shadowM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;S.add(sh);
   root.scale.setScalar(team=='R'?1.05:1.15);S.add(root);
-  const p={team,num,root,piv,head,eyes,brows,mouth,hands,feet,sh,torso,shorts,skin,hair,ears:head.children.filter(c=>c.geometry===ear),
+  if(FACE&&FACE.neck>.7)torso.scale.set(1.08,1,1.08);
+  const p={team,num,root,piv,head,eyes,brows,mouth,hands,feet,sh,torso,shorts,skin,hair,ears:head.children.filter(c=>c.geometry===ear),faceK,faceData:FACE,
     def:team=='S'?-1:1,pos:new T.Vector3(),vel:new T.Vector3(),target:new T.Vector3(),max:6,sprint:false,pose:'Auto',face:null,yaw:0,stride:0,lift:0,groundT:-9,kickT:-9,arm:null,high:false};
   if(STYLE>=1)rugbyBody(p);
   ALL.push(p);(team=='J'?JP:team=='S'?SC:[]).push(p);return p}
@@ -188,17 +244,19 @@ function rugbyBody(p){
   if(p.team!='R'&&(p.num<=8||p.num==12))p.arms.forEach(a=>a.segs.push(seg(p,WHITE,.82,.93,.088*arm,.084*arm)));
   // ヘッドキャップとロックの頭のテープ
   const cap=CAP[p.team]&&CAP[p.team][p.num];
-  if(cap!==undefined){const cm=toon(cap);const c=new T.Mesh(new T.SphereGeometry(.555,22,14,0,Math.PI*2,0,Math.PI*.54),cm);c.rotation.x=-.42;p.head.add(c);
+  if(cap!==undefined&&!p.faceData){const cm=toon(cap);const c=new T.Mesh(new T.SphereGeometry(.555,22,14,0,Math.PI*2,0,Math.PI*.54),cm);c.rotation.x=-.42;p.head.add(c);
     [-1,1].forEach(s=>{const e=new T.Mesh(new T.CylinderGeometry(.16,.16,.08,14),cm);e.rotation.z=Math.PI/2;e.position.set(s*.53,-.04,-.06);p.head.add(e)});
     const rm=toon(cap==0xf4f4f4?0x9a9a9a:0x4a4a4a);[-.5,0,.5].forEach(r=>{const g=new T.Group();const l=new T.Mesh(new T.TorusGeometry(.565,.022,5,24,Math.PI*.6),rm);l.rotation.z=Math.PI*.2;g.add(l);g.rotation.y=r;p.head.add(g)});
     p.hair.visible=false;p.ears.forEach(e=>e.visible=false)}
   if(STYLE>=2)rugbyFace(p,cap!==undefined)}
 function rugbyFace(p,capped){
   const fw=p.bt.fw,hc=p.hair.material;
+  if(!p.faceData){
   const nose=new T.Mesh(new T.SphereGeometry(.075,10,8),p.skin);nose.scale.set(fw&&p.num<=3?1.35:1,.85,fw?.75:.9);nose.position.set(0,-.06,.49);p.head.add(nose);
   if(fw&&!capped)p.ears.forEach(e=>{e.scale.set(1.35,1.55,.8);const b=new T.Mesh(new T.SphereGeometry(.05,6,6),p.skin);b.position.set(0,.07,.03);e.add(b)});
   if(BEARD[p.team]&&BEARD[p.team].includes(p.num)){const b=new T.Mesh(new T.SphereGeometry(.512,20,8,Math.PI/2-1.05,2.1,Math.PI*.64,Math.PI*.2),hc);p.head.add(b);p.mouth.position.z=.53}
   if(p.team!='R'&&p.num==2){const t=new T.Mesh(new T.BoxGeometry(.22,.06,.05),WHITE);t.position.set(0,-.03,.535);p.head.add(t)}
+  }
   p.brows.forEach(b=>b.scale.set(1.15,1.5,1));
   // 泥（タックルやラックのたびに増える）
   const mt=mudTex[p.num%3];
@@ -594,8 +652,8 @@ function pose(p,dt){
     if(P=='Ground'&&sim.t-p.groundT<.3)sq=Math.max(sq,Math.sin((sim.t-p.groundT)/.3*Math.PI));p.piv.scale.set(1+.14*sq,1-.16*sq,1+.14*sq)}
   p.head.rotation.x=lerp(p.head.rotation.x,look-p.piv.rotation.x*.55,1-Math.exp(-dt*8));
   p.hands.forEach((h,i)=>h.position.lerp(hp[i],1-Math.exp(-dt*14)));p.feet.forEach((f,i)=>f.position.lerp(fp[i],1-Math.exp(-dt*16)));
-  const tilt=[0,.25,-.28][Math.abs(brow)]*(brow<0?-1:1);p.brows.forEach((b,i)=>{b.rotation.z=(i?-1:1)*tilt;b.position.y=brow<0?.22:.17});
-  const sq=P=='Ground'&&sim.t-p.groundT<.6;p.eyes.forEach(e=>e.scale.y=sq?.25:1.25);p.mouth.scale.set(brow==2?1.4:1,brow==2?2.2:1,1);limbs(p)}
+  const K=p.faceK,tilt=[0,.25,-.28][Math.abs(brow)]*(brow<0?-1:1)+K.tilt;p.brows.forEach((b,i)=>{b.rotation.z=(i?-1:1)*tilt;b.position.y=K.browY+(brow<0?.05:0)});
+  const sq=P=='Ground'&&sim.t-p.groundT<.6;p.eyes.forEach(e=>e.scale.y=sq?.25:K.eyeSY);p.mouth.scale.set((brow==2?1.4:1)*K.mouthX,(brow==2?2.2:1)*K.mouthY,1);limbs(p)}
 function syncMeshes(dt){
   for(const p of ALL){to3(p.pos,p.root.position);p.root.position.y=p.lift;p.root.rotation.y=Math.PI-p.yaw;p.sh.position.set(p.pos.x,.03,-p.pos.z);pose(p,dt)}
   {const v=sim.v;teeM.visible=!!(v.cs&&!v.kicked);if(teeM.visible){to3(v.cs,teeM.position);teeM.position.y=.11}}
