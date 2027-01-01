@@ -440,8 +440,8 @@ function PackPose(jp,push,only){const f=jp?1:-1,team=jp?JP:SC;
 // J=日本（+x に攻める、ゴールライン x=50）、S=相手（スコットランド）。タッチラインは z=+35
 const BEATS=[];const Add=(name,dur,o)=>BEATS.push(Object.assign({name,dur},o));
 const LX=45,LZ=[30,28.1,26.2,24.3,22.4,20.5],JL=[1,3,5,7,8,4],OL=[5,4,6,7,8,1],JZ=22.4;   // 8番が5番目で跳ぶ、7番が前、4番が後ろで持ち上げる
-const MJ={8:[.6,0],7:[.45,.7],4:[.45,-.7],5:[-.45,.85],1:[-.45,-.85],3:[-1.15,.35],6:[-1.15,-.35],2:[-1.9,0]};
-const MS={8:[1.2,0],7:[1.3,.8],1:[1.3,-.8],5:[2.0,.4],4:[2.0,-.4],6:[2.6,.9],3:[2.6,-.9]};
+const MJ={8:[0.2,0],7:[0.65,0.94],4:[0.65,-0.94],5:[-0.65,1.15],1:[-0.65,-1.15],3:[-1.67,0.47],6:[-1.67,-0.47],2:[-2.75,0]};
+const MS={8:[1.74,0],7:[1.89,1.9],1:[1.89,-1.9],5:[2.9,0.54],4:[2.9,-0.54],6:[3.77,1.22],3:[3.77,-1.22]};
 function LineoutSet(title,sub){sim.v={};sim.catcher=null;Common(68*60,7,7);
   for(let i=0;i<6;i++){Place(J(JL[i]),V(LX-1.1,LZ[i]),V(LX-1.1,40),'Set');Place(O(OL[i]),V(LX+1.1,LZ[i]),V(LX+1.1,40),'Set')}
   Place(J(6),V(41.6,25.5),V(LX,24),'Set');Place(O(3),V(48.6,26.5),V(LX,24),'Set');
@@ -460,10 +460,10 @@ function ThrowUpd(s,ready,late){const j=J(8),c=sim.v.c;if(s>.45&&!(O(8).lift>.05
 function ThrowPost(s){const up=cl01((s-.2)/.3)*(1-Math.pow(cl01((s-1.35)/.95),1.6));J(8).lift=up*2.05;J(7).liftArm=J(4).liftArm=up*2.05;J(7).liftRole='F';J(4).liftRole='B'}
 // モール：c=中心、ang=向き。late=遅れて入る選手（背中が高い）、grip=守りのつっかえ棒
 function MaulPos(s,o){const v=sim.v,c=v.c,fw=V(Math.cos(v.ang),-Math.sin(v.ang)),sd=V(Math.sin(v.ang),Math.cos(v.ang)),face=A(c,M(fw,6));
-  for(const n in MJ){let [a,b]=MJ[n];const lt=(o.late||[]).includes(+n)&&s<(o.lateT||1.4);if(lt){a-=1.2;b*=1.6}
+  for(const n in MJ){let [a,b]=MJ[n];J(+n).mU=sim.t;const lt=(o.late||[]).includes(+n)&&s<(o.lateT||1.4);if(lt){a-=1.2;b*=1.6}
     const hi=(o.high||[]).includes(+n),tg=A(A(c,M(fw,a)),M(sd,b)),near=D2(J(+n).pos,tg)<1.3;Go(J(+n),tg,+n==2&&!v.hook?6:3.2,lt||!near?'Auto':hi?'Set':'Bind',0,face)}
   const back=A(c,M(fw,-6));
-  for(const n in MS){const [a,b]=MS[n];const k=Object.keys(MS).indexOf(n);if(k<v.oIn){const tg=A(A(c,M(fw,a)),M(sd,b));Go(O(+n),tg,o.defSp||4,D2(O(+n).pos,tg)>1.3?'Ready':o.defHigh?'Set':'Bind',0,back)}else Go(O(+n),A(A(c,M(fw,a+1.4)),M(sd,b*1.8)),3,'Ready',0,c)}
+  for(const n in MS){const [a,b]=MS[n];O(+n).mU=sim.t;const k=Object.keys(MS).indexOf(n);if(k<v.oIn){const tg=A(A(c,M(fw,a)),M(sd,b));Go(O(+n),tg,o.defSp||4,D2(O(+n).pos,tg)>1.3?'Ready':o.defHigh?'Set':'Bind',0,back)}else Go(O(+n),A(A(c,M(fw,a+1.4)),M(sd,b*1.8)),3,'Ready',0,c)}
   Go(O(2),A(A(c,M(fw,1.6)),M(sd,2.4)),5,'Ready',0,c);Go(O(9),A(A(c,M(fw,2.4)),M(sd,-2.6)),5,'Ready',0,c);
   Go(J(9),A(A(c,M(fw,-3.3)),M(sd,-.9)),4,'Set',0,c);Go(REF,A(A(c,M(sd,4.2)),M(fw,-1)),3,0,0,c);sim.focus=A(c,V3(0,1,0))}
 const Ana=(a,b)=>{Term('アナリスト：'+a,b,4.6)};
@@ -580,7 +580,7 @@ function DefaultMove(p){const b=sim.ball,bp=b.pos;p.lift=Math.max(0,(p.lift||0)-
 // 体が重ならないように（1/1 柴さん「まだ溶け込んでる」）。2頭身は頭が大きく前に傾くので、体の中心だけでなく頭の位置でも測る。
 // 倒れた人は胴と頭の3つの丸で、寝ている向きに長い体として扱う。組む（Bind）相手やタックルの相手は頭どうしだけ測る。
 const LEAN_T={Ready:.45,Wait:.62,Set:.25,Bind:1.2,Tackle:1.12,Smother:.45,ScrumHalf:.8,Ground:1.4,Carry:.3,Pillar:.2,Cheer:0,Hips:0,Lunge:1.3,HandsUp:.2,Knees:.5};
-function bodyCircles(p){const l=LEAN_T[p.pose]??(.08+Math.min(.36,Math.hypot(p.vel.x,p.vel.z)*.045)),fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0),h=Math.sin(l)*1.2,x=p.pos.x,z=p.pos.z;
+function bodyCircles(p){const l=(p.pose=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05)?.8:LEAN_T[p.pose]??(.08+Math.min(.36,Math.hypot(p.vel.x,p.vel.z)*.045)),fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0),h=Math.sin(l)*1.2,x=p.pos.x,z=p.pos.z;
   const c=[[x,z,.4,0],[x+fx*h,z+fz*h,.6,1]];if(h>.7)c.push([x+fx*h*.5,z+fz*h*.5,.42,0]);return c}
 const SEP_SKIP=/Jackal|Lifter|Reach/;
 function Separate(){const P=ALL.filter(p=>p.pos.x>-60),hb=sim.ball.mode=='held'?sim.ball.holder:null;
@@ -634,6 +634,7 @@ function pose(p,dt){
     const h=(p.num*37+(p.team=='J'?11:5))%13/13,h2=(p.num*53+(p.team=='J'?3:7))%11/11,back=p.num==4||p.num==5||p.num==8?-.68:p.num>=6?-.6:-.55,
       w=.3+h2*.14,st=.18+h*.32,lf=h>.5?1:-1,ph2=sim.t*3.2+p.num*1.7,step=spd>.15?.07:.025;
     fp=[v3(-w,.1+Math.max(0,Math.sin(ph2))*.06,back+(lf>0?0:-st)+Math.sin(ph2)*step),v3(w,.1+Math.max(0,-Math.sin(ph2))*.06,back+(lf>0?-st:0)-Math.sin(ph2)*step)]}
+  if(P=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05){lean=.8;drop=-.02;look=.15;hp=[v3(-.42,.78,.55),v3(.42,.8,.5)];fp=[v3(-.32,.1,-.12),v3(.32,.1,-.46)]}// モールは立って組む（頭が相手の頭と交差しない）
   if(P=='Jackal'){lean=1.3;drop=-.08;look=.4;brow=2;bob=0;hp=[v3(-.2,.25,.8),v3(.2,.25,.8)];fp=[v3(-.38,.1,-.05),v3(.38,.1,-.2)]}
   if(P=='ScrumHalf'){lean=.8;drop=.27;look=.35;bob=0;hp=[v3(-.26,.25,.82),v3(.26,.25,.82)];fp=[v3(-.36,.1,0),v3(.36,.1,-.35)]}
   if(P=='Knees'){lean=1.0;drop=.36;bob=0;brow=1;look=.2;hp=[v3(-.3,.2,.55),v3(.3,.12,-.15)];fp=[v3(-.25,.1,-.7),v3(.25,.1,-.75)];if(p.place)hp[1]=v3(.35,.12,-1.0)}

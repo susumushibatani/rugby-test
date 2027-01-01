@@ -576,14 +576,14 @@ Add('maul',11,{enter(){const v=sim.v;v.maulC=V(44.6,23.9);v.joined=false;v.toHoo
     if(!v.joined&&c.x>46.4){v.joined=true;Term('ラインアウトが終わった','全員の足がラインアウトの中央の線を越えた。バックスも加われる',3.2);Say('モールが前に進み、ラインアウトが終わりました。12番・13番が加わります！')}
     if(s>3.3&&s<3.35)Term('回るときは待つ','モールが回るとき、外側の選手は前に出すぎず、内側が上がるのを待って面をそろえる',3.4);
     const wait=tA>.05?.45:0;   // 回転の外側（+側）の後ろは少し待つ
-    const jo={8:[.6,0],7:[.45,.7],4:[.45,-.7],5:[-.45,.85],1:[-.45,-.85],3:[-1.15,.35],6:[-1.15,-.35],2:[-2,0]};
-    for(const n in jo){let [a,b]=jo[n];if(b>0&&a<0)a-=wait;Go(J(+n),A(A(c,M(fw,a)),M(sd,b)),+n==2&&!v.toHook?6:3,(+n==2&&D2(J(2).pos,c)>2.8)?'Auto':'Bind',0,face)}
+    const jo={8:[0.2,0],7:[0.65,-0.94],4:[0.65,0.94],5:[-0.65,-1.15],1:[-0.65,1.15],3:[-1.67,0.47],6:[-1.67,-0.47],2:[-2.9,0]};
+    for(const n in jo){let [a,b]=jo[n];if(+n==5&&s<1.6){a=.2;b=-1.6}if(+n==4&&s<1.6){a=.3;b=1.6}if(b>0&&a<0)a-=wait;J(+n).mU=sim.t;Go(J(+n),A(A(c,M(fw,a)),M(sd,b)),+n==2&&!v.toHook?6:3,((+n==2&&D2(J(2).pos,c)>3.6)||(+n==5&&s<1.2))?'Auto':'Bind',0,face)}
     Go(J(9),A(A(c,M(fw,-3.4)),M(sd,.8)),4,'Set',0,c);
-    if(v.joined){Go(J(12),A(A(c,M(fw,-1.8)),M(sd,.75)),7,D2(J(12).pos,c)<3?'Bind':'Auto',0,face);Go(J(13),A(A(c,M(fw,-1.8)),M(sd,-.75)),7,D2(J(13).pos,c)<3?'Bind':'Auto',0,face)}
+    if(v.joined){Go(J(12),A(A(c,M(fw,-2.5)),M(sd,1.45)),7,D2(J(12).pos,c)<3?'Bind':'Auto',0,face);Go(J(13),A(A(c,M(fw,-2.5)),M(sd,-1.45)),7,D2(J(13).pos,c)<3?'Bind':'Auto',0,face)}
     if(s>4.2&&!v.cc1){v.cc1=1;Cam.Close(3.2)}if(s>7.6&&!v.cc2){v.cc2=1;Cam.Close(3.5)}
-    const back=A(c,M(fw,-6)),all=c.x>49.2,oo={3:[1.3,0],5:[1.4,.8],4:[1.4,-.8],8:[2.0,.4],7:[2.0,-.4],1:[2.6,0]};
-    [3,5,4,8,7,1].forEach((n,k)=>{const [a,b]=oo[n];if(k<oIn)Go(O(n),A(A(c,M(fw,a)),M(sd,b)),4,'Bind',0,back);else Go(O(n),A(A(c,M(fw,a+1.2)),M(sd,b*1.6)),3.5,'Ready',0,c)});
-    if(all){Go(O(2),A(c,V(1.3,1.5)),5,'Bind',0,back);Go(O(6),A(c,V(1.3,-1.5)),5,'Bind',0,back)}
+    const back=A(c,M(fw,-6)),all=c.x>49.2,oo={3:[2.44,-0],5:[2.58,-1.9],4:[2.58,1.9],8:[3.45,-0.54],7:[3.45,0.54],1:[4.32,-0]};
+    [3,5,4,8,7,1].forEach((n,k)=>{const [a,b]=oo[n];O(n).mU=sim.t;if(k<oIn)Go(O(n),A(A(c,M(fw,a)),M(sd,b)),4,'Bind',0,back);else Go(O(n),A(A(c,M(fw,a+1.2)),M(sd,b*1.6)),3.5,'Ready',0,c)});
+    if(all){Go(O(2),A(c,V(1.9,2.0)),5,'Bind',0,back);Go(O(6),A(c,V(1.9,-2.0)),5,'Bind',0,back)}
     else{Go(O(2),A(c,V(3.0,2.3)),5,'Ready',0,back);Go(O(6),A(c,V(3.0,-2.3)),5,'Ready',0,back)}
     if(s>1.4&&s<1.45)Term('守りの人数','スコットランドは3番が止め、時間とともに人数を足す。両脇の2人はモールの脇を守る（最後尾の足より前に出るとオフサイド）',3.6);
     Go(O(9),A(c,V(3.2,-1.6)),4,'Ready',0,c);Go(O(14),V(Math.max(c.x+3,49.3),31),4,'Ready',0,c);
@@ -608,18 +608,18 @@ Add('convkick',6,{update(s){const v=sim.v;if(s<2.2&&sim.hud.shot)sim.hud.shot.se
 // ---- 映像2 ----
 Add('scrumset',3.8,{enter(){const v=sim.v;Common(31*60+40,7,0);v.sc=V(6,-4);v.wheel=0;v.outT=1e9;PackPose(true,0);PackPose(false,0);
   [...JP,...SC].forEach(p=>{if(p.num<=8){p.pos.copy(p.target);p.yaw=Math.atan2(p.face.x-p.pos.x,p.face.z-p.pos.z)}});
-  const sc=v.sc;Place(O(9),A(sc,V(.3,-1.7)),sc,'ScrumHalf');Place(J(9),A(sc,V(-.9,-2.1)),sc,'Set');Hold(O(9));
+  const sc=v.sc;Place(O(9),A(sc,V(.5,-2.4)),sc,'ScrumHalf');Place(J(9),A(sc,V(-.9,-2.1)),sc,'Set');Hold(O(9));
   [[10,10.5,5],[12,12,10],[13,13.5,15],[14,16,25],[11,13,-14],[15,20,6]].forEach(([n,x,z])=>Place(O(n),A(sc,V(x,z))   // スクラム中のBKは最後尾の足から5m以上下がる（競技規則20条）
   ,A(sc,V(-20,z)),'Set'));
   const lx=sc.x-10.5;[[10,0,5],[12,0,10],[13,-.4,15],[11,-5,24],[14,-2,-12]].forEach(([n,dx,z])=>Place(J(n),V(lx+dx,sc.z+z),V(lx+20,sc.z+z),n==11?'Ready':'Wait'));
   Place(J(15),V(lx-18,sc.z+6),V(lx+20,sc.z),'Ready');Place(REF,A(sc,V(-1.2,-3.2)),sc);Cam.Tac(A(sc,V3(-6,4.2,-11)),A(sc,V3(.5,.6,.5)),7);sim.focus=sc.clone();
   Term('スクラム','背中は地面と平行、膝は90〜110度。FL は内側の肩をプロップのお尻に、8番はロックの間に頭を入れる',4);Say('スコットランドボールのスクラム。中央の少し右。スコットランドは右側からボールを入れます。')},
-  update(s){const sc=sim.v.sc;PackPose(true,0);PackPose(false,0);Go(O(9),A(sc,V(.3,-1.7)),2,'ScrumHalf',0,sc);Go(J(9),A(sc,V(-.9,-2.1)),2,'Set',0,sc)}});
+  update(s){const sc=sim.v.sc;PackPose(true,0);PackPose(false,0);Go(O(9),A(sc,V(.5,-2.4)),2,'ScrumHalf',0,sc);Go(J(9),A(sc,V(-.9,-2.1)),2,'Set',0,sc)}});
 Add('scrumpush',3.2,{enter(){Say('相手9番は右側。日本は左側を押し上げます。9番にプレッシャーをかけやすく、スコットランドは右へ攻めにくくなります。');Term('左側を押し上げる','相手9番のいる側をふさぐ。どちらを上げるかは状況次第',3)},
   update(s){const v=sim.v,sc=v.sc;v.wheel=-Math.min(.22,s*.09);PackPose(true,Math.min(.5,s*.2));PackPose(false,-Math.min(.5,s*.2));
     if(s>.4){const u=cl01((s-.4)/1.6),a=A(sc,V(0,-.9)),b=ScrumSlot(-1,3.3,0);
       if(u<.15)Ground(A(A(O(9).pos,V3(0,.4,0)).lerp(a,u/.15),V3(0,.12,0)));else Ground(A(a.clone().lerp(b,(u-.15)/.85),V3(0,.12,0)))}
-    const back=ScrumSlot(-1,3.5,0);Go(O(9),s<.6?A(sc,V(.3,-1.7)):A(back,V(.4,-1.2)),4,s<.6?'ScrumHalf':'Auto',0,back);Go(J(9),A(back,V(-.4,-1.9)),3.5,'Ready',0,back);sim.focus=A(sc,V(1,-.5))}});
+    const back=ScrumSlot(-1,3.5,0);Go(O(9),s<.6?A(sc,V(.5,-2.4)):A(back,V(.4,-1.2)),4,s<.6?'ScrumHalf':'Auto',0,back);Go(J(9),A(back,V(-.4,-1.9)),3.5,'Ready',0,back);sim.focus=A(sc,V(1,-.5))}});
 // スクラムのブレイク：8番とボールが出た側のFL → LO → 反対のFLは外へ → 最後にフロントロー
 function FBrun(){const q=O(12).pos,w=O(13).pos;Go(O(15),V(Math.max(q.x,w.x)+3.5,(q.z+w.z)/2+1.5),6.5,'Auto',1,V(q.x-20,q.z))}
 function ScrumBreak(){const v=sim.v,t=sim.t-v.outT,b=B().pos,sc=v.sc;
@@ -716,7 +716,7 @@ function DefaultMove(p){const b=sim.ball,bp=b.pos;p.lift=Math.max(0,(p.lift||0)-
 // 体が重ならないように（1/1 柴さん「まだ溶け込んでる」）。2頭身は頭が大きく前に傾くので、体の中心だけでなく頭の位置でも測る。
 // 倒れた人は胴と頭の3つの丸で、寝ている向きに長い体として扱う。組む（Bind）相手やタックルの相手は頭どうしだけ測る。
 const LEAN_T={Ready:.45,Wait:.62,Set:.25,Bind:1.2,Tackle:1.12,Smother:.45,ScrumHalf:.8,Ground:1.4,Carry:.3,Pillar:.2,Cheer:0,Hips:0,Lunge:1.3,HandsUp:.2,Knees:.5};
-function bodyCircles(p){const l=LEAN_T[p.pose]??(.08+Math.min(.36,Math.hypot(p.vel.x,p.vel.z)*.045)),fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0),h=Math.sin(l)*1.2,x=p.pos.x,z=p.pos.z;
+function bodyCircles(p){const l=(p.pose=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05)?.8:LEAN_T[p.pose]??(.08+Math.min(.36,Math.hypot(p.vel.x,p.vel.z)*.045)),fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0),h=Math.sin(l)*1.2,x=p.pos.x,z=p.pos.z;
   const c=[[x,z,.4,0],[x+fx*h,z+fz*h,.6,1]];if(h>.7)c.push([x+fx*h*.5,z+fz*h*.5,.42,0]);return c}
 const SEP_SKIP=/Jackal|Lifter|Reach/;
 function Separate(){const P=ALL.filter(p=>p.pos.x>-60),hb=sim.ball.mode=='held'?sim.ball.holder:null;
@@ -770,6 +770,7 @@ function pose(p,dt){
     const h=(p.num*37+(p.team=='J'?11:5))%13/13,h2=(p.num*53+(p.team=='J'?3:7))%11/11,back=p.num==4||p.num==5||p.num==8?-.68:p.num>=6?-.6:-.55,
       w=.3+h2*.14,st=.18+h*.32,lf=h>.5?1:-1,ph2=sim.t*3.2+p.num*1.7,step=spd>.15?.07:.025;
     fp=[v3(-w,.1+Math.max(0,Math.sin(ph2))*.06,back+(lf>0?0:-st)+Math.sin(ph2)*step),v3(w,.1+Math.max(0,-Math.sin(ph2))*.06,back+(lf>0?-st:0)-Math.sin(ph2)*step)]}
+  if(P=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05){lean=.8;drop=-.02;look=.15;hp=[v3(-.42,.78,.55),v3(.42,.8,.5)];fp=[v3(-.32,.1,-.12),v3(.32,.1,-.46)]}// モールは立って組む（頭が相手の頭と交差しない）
   if(P=='Jackal'){lean=1.3;drop=-.08;look=.4;brow=2;bob=0;hp=[v3(-.2,.25,.8),v3(.2,.25,.8)];fp=[v3(-.38,.1,-.05),v3(.38,.1,-.2)]}
   if(P=='ScrumHalf'){lean=.8;drop=.27;look=.35;bob=0;hp=[v3(-.26,.25,.82),v3(.26,.25,.82)];fp=[v3(-.36,.1,0),v3(.36,.1,-.35)]}
   if(P=='Knees'){lean=1.0;drop=.36;bob=0;brow=1;look=.2;hp=[v3(-.3,.2,.55),v3(.3,.12,-.15)];fp=[v3(-.25,.1,-.7),v3(.25,.1,-.75)];if(p.place)hp[1]=v3(.35,.12,-1.0)}
