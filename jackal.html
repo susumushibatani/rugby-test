@@ -239,9 +239,10 @@ function rugbyBody(p){
   p.arms=[-1,1].map(s=>({sh:v3(s*.42*w,.42*h,0),segs:[seg(p,shirtM,0,.34,.13*arm,.12*arm),seg(p,p.skin,.3,.92,.105*arm,.08*arm)]}));
   // 脚：ショーツの下から太もも→ソックス
   const sockM=toon(SOCK[p.team]),down=(p.num%3==1);
-  p.legs=[-1,1].map(s=>({hip:v3(s*.2*w,-.06,0),segs:[seg(p,shortM,0,.22,.2*w*.9,.18*w*.9),seg(p,p.skin,.18,down?.8:.6,.16*(.55+.45*w),.1*(.6+.4*w)),
-    seg(p,sockM,down?.78:.58,.95,.1*(.6+.4*w),.085)].concat(fw&&p.team!='R'&&p.num>=4?[seg(p,WHITE,.3,.37,.162*(.55+.45*w),.155*(.55+.45*w))]:[])
-    .concat(p.team!='R'&&(p.num==9||p.num==10||p.num==12)?[]:[])}));
+  // 1/1 膝を曲げられる脚（太もも＋すね）。柴さん「強いスクラムを組むチームの膝の角度」＝90〜120度（12-15決定）を姿勢ごとに出す
+  p.legs=[-1,1].map(s=>({s,hip:v3(s*.2*w,-.06,0),
+    thigh:[seg(p,shortM,0,.42,.2*w*.9,.18*w*.9),seg(p,p.skin,.38,1.02,.16*(.55+.45*w),.125*(.6+.4*w))].concat(fw&&p.team!='R'&&p.num>=4?[seg(p,WHITE,.6,.72,.162*(.55+.45*w),.158*(.55+.45*w))]:[]),
+    shin:[seg(p,p.skin,0,down?.62:.2,.12*(.6+.4*w),.1*(.6+.4*w)),seg(p,sockM,down?.6:.18,.92,.11*(.6+.4*w),.085)]}));
   if(p.team!='R'&&(p.num<=8||p.num==12))p.arms.forEach(a=>a.segs.push(seg(p,WHITE,.82,.93,.088*arm,.084*arm)));
   // ヘッドキャップとロックの頭のテープ
   const cap=CAP[p.team]&&CAP[p.team][p.num];
@@ -268,9 +269,19 @@ function placeSeg(s,from,to){_q.subVectors(to,from);const L=_q.length();if(L<1e-
   const st=from.clone().addScaledVector(_q,s.a),len=L*(s.b-s.a);s.m.position.copy(st);s.m.quaternion.setFromUnitVectors(_up,_q.normalize());s.m.scale.set(s.ra,len,s.ra)}
 function limbs(p){if(!p.segs)return;p.piv.updateMatrix();
   p.arms.forEach((a,i)=>{const sh=a.sh.clone().applyMatrix4(p.piv.matrix);a.segs.forEach(s=>placeSeg(s,sh,p.hands[i].position))});
-  p.legs.forEach((l,i)=>{const hp=l.hip.clone().applyMatrix4(p.piv.matrix);l.segs.forEach(s=>placeSeg(s,hp,p.feet[i].position))});
+  const kt=KNEE[p.pose]||180;p.knee=p.knee==null?kt:p.knee+(kt-p.knee)*.2;
+  p.legs.forEach((l,i)=>{const hp=l.hip.clone().applyMatrix4(p.piv.matrix),fp=p.feet[i].position,u=_q.subVectors(fp,hp),d=u.length();if(d<1e-4)return;u.multiplyScalar(1/d);
+    // すねは太ももの1.5倍（2頭身の短い太もも）。膝の角度 p.knee から余弦定理で長さと膝の位置を出す。走るときは伸びた長さより短くしない
+    const K=1.5,f=new T.Vector3(l.s*.1,0,1);f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-6)f.set(0,1,0);f.normalize();
+    const at=th=>{const c=Math.cos(th*Math.PI/180);let Lt=d/Math.sqrt(1+K*K-2*K*c);if(Lt*(1+K)<.36)Lt=.36/(1+K);const Ls=K*Lt,ca=Math.max(-1,Math.min(1,(Lt*Lt+d*d-Ls*Ls)/(2*Lt*d)));
+      return hp.clone().addScaledVector(u,Lt*ca).addScaledVector(f,Lt*Math.sqrt(1-ca*ca))};
+    // 組む姿勢は膝を地面に着けない（膝の高さ0.2以上になるまで、120度を上限に少しずつ伸ばす）
+    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th+=3;kn=at(th)}l.kneeP=kn;l.kneeA=th;
+    l.thigh.forEach(s=>placeSeg(s,hp,kn));l.shin.forEach(s=>placeSeg(s,kn,fp))});
   if(p.mud){const d=Math.min(.55,Math.max(0,p.dirt-.12)*1.4);p.mud.forEach(m=>m.material.opacity=d)}
 }
+// 姿勢ごとの膝の角度（度、太ももとすねの間）。180＝伸ばす。スクラム・ジャッカルは90〜120度
+const KNEE={Bind:105,Jackal:100,ScrumHalf:110,Knees:90,Ready:150,Set:160,Wait:150,Tackle:130,Smother:140,Lunge:150,Pillar:150,Hips:120,Ground:150};
 const DIRTY={Ground:.1,Tackle:.08,Jackal:.03,Knees:.06,Smother:.05};
 function dirtTick(p){if(p.mud)p.dirt+=DT*(DIRTY[p.pose]||0)}
 for(let n=1;n<=15;n++)makePlayer('J',n);for(let n=1;n<=15;n++)makePlayer('S',n);
@@ -422,7 +433,7 @@ const SCRUM_W=1.47,SCRUM_SHIFT=.575;
 function ScrumSlot(f,depth,left){const v=sim.v,dx=-f*depth,dz=left*SCRUM_W*f+(f<0?SCRUM_SHIFT:0);return A(v.sc,V(dx-dz*v.wheel,dz+dx*v.wheel))}
 function PackPose(jp,push,only){const f=jp?1:-1,team=jp?JP:SC;
   [[1,1.5,.78],[2,1.5,0],[3,1.5,-.78],[4,2.95,.4],[5,2.95,-.4],[6,2.55,1.18],[7,2.55,-1.18],[8,4.2,0]].forEach(([n,d,l])=>{if(only&&!only.includes(n))return;
-    const tg=ScrumSlot(f,d-push,l),fw=ScrumSlot(f,d-push-5,l);Go(team[n-1],tg,3,'Bind',0,fw)})}
+    const tg=ScrumSlot(f,d-push,l),fw=ScrumSlot(f,d-push-5,l);Go(team[n-1],tg,3,'Bind',0,fw);team[n-1].scrumT=sim.t})}
 
 // ---------- 台本（ジャッカルの場面：受け手のまわりが2人→ジャッカル→ノットリリースザボール） ----------
 // J=攻め（+x に攻める）、S=守り。元の場面は国内大会のハイライト（白8番のジャッカル）。名前は出さない。
@@ -555,7 +566,7 @@ function Separate(){const P=ALL.filter(p=>p.pos.x>-60),hb=sim.ball.mode=='held'?
 function step(){
   if(sim.done)return;if(sim.bi<0)nextBeat();
   const b=BEATS[sim.bi];sim.bt+=DT;sim.t+=DT;sim.vt+=DT;REF.arm=null;AR1.arm2=AR2.arm2=null;
-  b.update&&b.update(sim.bt);for(const p of ALL)if(p.team!='R'&&p.touchT!==sim.t&&p.pos.x>-60)DefaultMove(p);for(const p of ALL)if(p.faceLock&&p.faceLock.u>sim.t)p.face=p.faceLock.v.clone();{const bb=sim.ball;for(const p of ALL){if(p.pose!='Bind')continue;const h=bb.mode=='held'&&bb.holder?bb.holder.pos:bb.pos;if(bb.mode=='flight'||Math.hypot(p.pos.x-h.x,p.pos.z-h.z)>6.5)p.pose='Auto'}}if(sim.v.cs&&(b.name=='convset'||b.name=='convkick')){Go(AR1,V(53.2,3.4),5,'Auto',0,V(0,3.4));Go(AR2,V(53.2,-3.4),5,'Auto',0,V(0,-3.4));if(sim.v.goalUp){AR1.arm2=AR2.arm2={e:Math.PI*.47,r:.15}}}else{const bx=clamp(sim.ball.pos.x,-50,50);Go(AR1,V(bx,36),7,'Auto',0,V(bx,0));Go(AR2,V(bx,-36),7,'Auto',0,V(bx,0))}for(const p of ALL)tickPlayer(p,DT);Separate();if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
+  b.update&&b.update(sim.bt);for(const p of ALL)if(p.team!='R'&&p.touchT!==sim.t&&p.pos.x>-60)DefaultMove(p);for(const p of ALL)if(p.faceLock&&p.faceLock.u>sim.t)p.face=p.faceLock.v.clone();{const bb=sim.ball;for(const p of ALL){if(p.pose!='Bind')continue;const h=bb.mode=='held'&&bb.holder?bb.holder.pos:bb.pos;if(bb.mode=='flight'||Math.hypot(p.pos.x-h.x,p.pos.z-h.z)>(p.scrumT===sim.t?10:6.5))p.pose='Auto'}}if(sim.v.cs&&(b.name=='convset'||b.name=='convkick')){Go(AR1,V(53.2,3.4),5,'Auto',0,V(0,3.4));Go(AR2,V(53.2,-3.4),5,'Auto',0,V(0,-3.4));if(sim.v.goalUp){AR1.arm2=AR2.arm2={e:Math.PI*.47,r:.15}}}else{const bx=clamp(sim.ball.pos.x,-50,50);Go(AR1,V(bx,36),7,'Auto',0,V(bx,0));Go(AR2,V(bx,-36),7,'Auto',0,V(bx,0))}for(const p of ALL)tickPlayer(p,DT);Separate();if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
   if(sim.catcher&&sim.ball.done){Hold(sim.catcher)}
   b.post&&b.post(sim.bt);
   if((sim.cam.type=='close'||sim.cam.type=='tac')&&sim.t>sim.cam.until)sim.cam.type='wide';
@@ -585,9 +596,9 @@ function pose(p,dt){
   // 外れたタックル（映像: 低く飛び込み、腕を相手の脚へ伸ばしたまま地面に落ちる。手を上げてよけるのではない）
   if(P=='Lunge'){const u=cl01((sim.t-(p.lungeT??sim.t))/.35);lean=lerp(1.0,1.45,u);drop=lerp(.2,.36,u);brow=2;bob=0;look=.25;hp=[v3(-.3,lerp(.4,.2,u),1.05),v3(.3,lerp(.4,.2,u),1.1)];fp=[v3(-.25,.15,-.9),v3(.25,.2,-1.1)]}
   if(P=='Smother'){lean=.45;drop=.06;brow=2;bob=0;hp=[v3(-.44,.92,.72),v3(.44,.92,.72)];fp=[v3(-.3,.1,-.1),v3(.3,.1,-.55)]}
-  if(P=='Bind'){lean=1.42;drop=-.3;look=.5;brow=2;bob=0;hp=[v3(-.42,.52,.85),v3(.42,.56,.8)];
+  if(P=='Bind'){lean=1.42;drop=-.16;look=.5;brow=2;bob=0;hp=[v3(-.42,.52,.85),v3(.42,.56,.8)];
     // 押す足は一人ずつ違う（1/1 柴さん「足が揃っているのは不自然」、映像: 足は広く後ろに伸ばし、前後にずらして爪先で押す）
-    const h=(p.num*37+(p.team=='J'?11:5))%13/13,h2=(p.num*53+(p.team=='J'?3:7))%11/11,back=p.num==4||p.num==5||p.num==8?-1.0:p.num>=6?-.85:-.7,
+    const h=(p.num*37+(p.team=='J'?11:5))%13/13,h2=(p.num*53+(p.team=='J'?3:7))%11/11,back=p.num==4||p.num==5||p.num==8?-.68:p.num>=6?-.6:-.55,
       w=.3+h2*.14,st=.18+h*.32,lf=h>.5?1:-1,ph2=sim.t*3.2+p.num*1.7,step=spd>.15?.07:.025;
     fp=[v3(-w,.1+Math.max(0,Math.sin(ph2))*.06,back+(lf>0?0:-st)+Math.sin(ph2)*step),v3(w,.1+Math.max(0,-Math.sin(ph2))*.06,back+(lf>0?-st:0)-Math.sin(ph2)*step)]}
   if(P=='Jackal'){lean=1.3;drop=-.08;look=.4;brow=2;bob=0;hp=[v3(-.2,.25,.8),v3(.2,.25,.8)];fp=[v3(-.38,.1,-.05),v3(.38,.1,-.2)]}

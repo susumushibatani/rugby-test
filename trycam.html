@@ -240,9 +240,10 @@ function rugbyBody(p){
   p.arms=[-1,1].map(s=>({sh:v3(s*.42*w,.42*h,0),segs:[seg(p,shirtM,0,.34,.13*arm,.12*arm),seg(p,p.skin,.3,.92,.105*arm,.08*arm)]}));
   // 脚：ショーツの下から太もも→ソックス
   const sockM=toon(SOCK[p.team]),down=(p.num%3==1);
-  p.legs=[-1,1].map(s=>({hip:v3(s*.2*w,-.06,0),segs:[seg(p,shortM,0,.22,.2*w*.9,.18*w*.9),seg(p,p.skin,.18,down?.8:.6,.16*(.55+.45*w),.1*(.6+.4*w)),
-    seg(p,sockM,down?.78:.58,.95,.1*(.6+.4*w),.085)].concat(fw&&p.team!='R'&&p.num>=4?[seg(p,WHITE,.3,.37,.162*(.55+.45*w),.155*(.55+.45*w))]:[])
-    .concat(p.team!='R'&&(p.num==9||p.num==10||p.num==12)?[]:[])}));
+  // 1/1 膝を曲げられる脚（太もも＋すね）。柴さん「強いスクラムを組むチームの膝の角度」＝90〜120度（12-15決定）を姿勢ごとに出す
+  p.legs=[-1,1].map(s=>({s,hip:v3(s*.2*w,-.06,0),
+    thigh:[seg(p,shortM,0,.42,.2*w*.9,.18*w*.9),seg(p,p.skin,.38,1.02,.16*(.55+.45*w),.125*(.6+.4*w))].concat(fw&&p.team!='R'&&p.num>=4?[seg(p,WHITE,.6,.72,.162*(.55+.45*w),.158*(.55+.45*w))]:[]),
+    shin:[seg(p,p.skin,0,down?.62:.2,.12*(.6+.4*w),.1*(.6+.4*w)),seg(p,sockM,down?.6:.18,.92,.11*(.6+.4*w),.085)]}));
   if(p.team!='R'&&(p.num<=8||p.num==12))p.arms.forEach(a=>a.segs.push(seg(p,WHITE,.82,.93,.088*arm,.084*arm)));
   // ヘッドキャップとロックの頭のテープ
   const cap=CAP[p.team]&&CAP[p.team][p.num];
@@ -269,9 +270,19 @@ function placeSeg(s,from,to){_q.subVectors(to,from);const L=_q.length();if(L<1e-
   const st=from.clone().addScaledVector(_q,s.a),len=L*(s.b-s.a);s.m.position.copy(st);s.m.quaternion.setFromUnitVectors(_up,_q.normalize());s.m.scale.set(s.ra,len,s.ra)}
 function limbs(p){if(!p.segs)return;p.piv.updateMatrix();
   p.arms.forEach((a,i)=>{const sh=a.sh.clone().applyMatrix4(p.piv.matrix);a.segs.forEach(s=>placeSeg(s,sh,p.hands[i].position))});
-  p.legs.forEach((l,i)=>{const hp=l.hip.clone().applyMatrix4(p.piv.matrix);l.segs.forEach(s=>placeSeg(s,hp,p.feet[i].position))});
+  const kt=KNEE[p.pose]||180;p.knee=p.knee==null?kt:p.knee+(kt-p.knee)*.2;
+  p.legs.forEach((l,i)=>{const hp=l.hip.clone().applyMatrix4(p.piv.matrix),fp=p.feet[i].position,u=_q.subVectors(fp,hp),d=u.length();if(d<1e-4)return;u.multiplyScalar(1/d);
+    // すねは太ももの1.5倍（2頭身の短い太もも）。膝の角度 p.knee から余弦定理で長さと膝の位置を出す。走るときは伸びた長さより短くしない
+    const K=1.5,f=new T.Vector3(l.s*.1,0,1);f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-6)f.set(0,1,0);f.normalize();
+    const at=th=>{const c=Math.cos(th*Math.PI/180);let Lt=d/Math.sqrt(1+K*K-2*K*c);if(Lt*(1+K)<.36)Lt=.36/(1+K);const Ls=K*Lt,ca=Math.max(-1,Math.min(1,(Lt*Lt+d*d-Ls*Ls)/(2*Lt*d)));
+      return hp.clone().addScaledVector(u,Lt*ca).addScaledVector(f,Lt*Math.sqrt(1-ca*ca))};
+    // 組む姿勢は膝を地面に着けない（膝の高さ0.2以上になるまで、120度を上限に少しずつ伸ばす）
+    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th+=3;kn=at(th)}l.kneeP=kn;l.kneeA=th;
+    l.thigh.forEach(s=>placeSeg(s,hp,kn));l.shin.forEach(s=>placeSeg(s,kn,fp))});
   if(p.mud){const d=Math.min(.55,Math.max(0,p.dirt-.12)*1.4);p.mud.forEach(m=>m.material.opacity=d)}
 }
+// 姿勢ごとの膝の角度（度、太ももとすねの間）。180＝伸ばす。スクラム・ジャッカルは90〜120度
+const KNEE={Bind:105,Jackal:100,ScrumHalf:110,Knees:90,Ready:150,Set:160,Wait:150,Tackle:130,Smother:140,Lunge:150,Pillar:150,Hips:120,Ground:150};
 const DIRTY={Ground:.1,Tackle:.08,Jackal:.03,Knees:.06,Smother:.05};
 function dirtTick(p){if(p.mud)p.dirt+=DT*(DIRTY[p.pose]||0)}
 for(let n=1;n<=15;n++)makePlayer('J',n);for(let n=1;n<=15;n++)makePlayer('S',n);
@@ -423,7 +434,7 @@ const SCRUM_W=1.47,SCRUM_SHIFT=.575;
 function ScrumSlot(f,depth,left){const v=sim.v,dx=-f*depth,dz=left*SCRUM_W*f+(f<0?SCRUM_SHIFT:0);return A(v.sc,V(dx-dz*v.wheel,dz+dx*v.wheel))}
 function PackPose(jp,push,only){const f=jp?1:-1,team=jp?JP:SC;
   [[1,1.5,.78],[2,1.5,0],[3,1.5,-.78],[4,2.95,.4],[5,2.95,-.4],[6,2.55,1.18],[7,2.55,-1.18],[8,4.2,0]].forEach(([n,d,l])=>{if(only&&!only.includes(n))return;
-    const tg=ScrumSlot(f,d-push,l),fw=ScrumSlot(f,d-push-5,l);Go(team[n-1],tg,3,'Bind',0,fw)})}
+    const tg=ScrumSlot(f,d-push,l),fw=ScrumSlot(f,d-push-5,l);Go(team[n-1],tg,3,'Bind',0,fw);team[n-1].scrumT=sim.t})}
 
 // ---------- 台本（本物のトライを型にした試作：ゴール前スクラムから9番が持ち出す） ----------
 // J=攻める側（+x に攻める、ゴールライン x=50）、S=守る側。ポストは z=±2.8。カメラ側のタッチは z=-35
@@ -447,7 +458,8 @@ function CamClose(d=13){Cam.Tac(V3(SCX-1,4.6,SCZ+12.5),V3(SCX+.4,.7,SCZ),d)}
 function CamFollow(d=6){Cam.Tac(V3(0,30,SCZ+84),V3(SCX+12,0,SCZ+5),d,16)}
 function Feed(s,t0){const sc=sim.v.sc;if(s>t0&&!sim.v.fed){sim.v.fed=1;Ground(A(A(sc,V(0,.6)),V3(0,.12,0)))}
   if(sim.v.fed){const u=cl01((s-t0)/1.6);Ground(A(A(sc,V(0,.6)).lerp(BASE(),u),V3(0,.12,0)))}}
-function DefHold(){DEF.forEach(([n,z,b])=>Go(O(n),V(DX+b,z),2,'Ready',0,B().pos));Go(O(15),V(DX+11,SCZ+OPEN*9),2,'Ready',0,B().pos)}
+function OffX(){let m=-99;for(let n=1;n<=8;n++)m=Math.max(m,O(n).pos.x+.75);return m+5}
+function DefHold(){const ox=Math.max(DX,OffX()),ph=sim.t*2.2;DEF.forEach(([n,z,b],i)=>Go(O(n),V(ox+.4+(n==11||n==14?1.2:0)+Math.sin(ph+i*1.3)*.15,z+Math.sin(ph*.7+i)*.25),2.2,'Ready',0,B().pos));Go(O(15),V(ox+9,SCZ+OPEN*9),2,'Ready',0,B().pos)}
 function AttHold(s){ATT.forEach(([n,dx,dz])=>Go(J(n),V(SCX+dx+Math.min(s,2)*.3,SCZ+dz),1,'Set',0,V(60,SCZ+dz)))}
 // アドバンテージ：腕を腰の高さで横に、攻め側が攻める方向へ
 function Adv(){REF.arm={e:-.05,r:1.95}}
@@ -474,17 +486,22 @@ function Snipe(s,stop){const v=sim.v,c=J(9);const k=v.wp||0;if(k<WAY.length-1&&D
   [[12,12],[13,16],[14,23],[15,9],[11,-2]].forEach(([n,dz])=>Go(J(n),V(Math.min(48.5,c.pos.x-3-Math.abs(dz)*.15),SCZ+dz),6.2,'Auto',0,V(60,SCZ+dz)));
   // 守り：10番は（成功例では）おとりにつられ、ほかは9番を追って内から戻る
   if(stop){const t=O(10),d=D2(t.pos,c.pos),hit=c.pos.x>36&&d<2.3;Go(t,hit?A(c.pos,V(.15,.4)):V(Math.min(49.5,Math.max(t.pos.x,c.pos.x+2.6)),c.pos.z+.5),hit?8:7.5,hit?'Tackle':'Ready',0,c.pos)}
+  else if(s<.9&&c.pos.x<SCX+4){if(!v.up10)v.up10=O(10).pos.clone();Go(O(10),V(v.up10.x-2.6,O(10).pos.z+(J(10).pos.z-O(10).pos.z)*.2),5.5,'Ready',1,J(10).pos)}
   else if(c.pos.x<45)Go(O(10),A(J(10).pos,V(1.3,.3)),6.5,'Ready',0,J(10).pos);
-  if(!stop){const w=O(14);if(c.pos.x>47.9)Go(w,A(c.pos,V(.05,-.72)),6,'Tackle',0,c.pos);else Go(w,V(49.2,c.pos.z-1.7),6,'Ready',0,c.pos)}
-  [[12,4],[13,7],[11,11],[14,-2]].forEach(([n,dz])=>{if(!stop&&n==14)return;if(!stop&&n==12&&c.pos.x>46.5)return;const p=O(n),lead=n==12?2.2:.4;Go(p,V(Math.min(50.5,Math.max(p.pos.x,c.pos.x+lead)),Math.max(c.pos.z+1.6+dz*.15,GZ+dz*.5+(p.pos.z-GZ)*.5)),6.4,'Auto',1,c.pos)});
+  if(!stop){const w=O(14);if(c.pos.x>47.9)Go(w,A(c.pos,V(.05,-.72)),6,'Tackle',0,c.pos);else Go(w,V(Math.min(49.2,Math.max(w.pos.x-1,c.pos.x+3)),c.pos.z-1.7),6,'Ready',1,c.pos)}
+  [[12,4],[13,7],[11,11],[14,-2]].forEach(([n,dz])=>{if(!stop&&n==14)return;if(!stop&&n==12&&c.pos.x>46.5)return;const p=O(n),lead=n==12?2.2:.4;
+    // ボールが出た直後は、守りのBKは一斉に前へ上がりボール側へ寄る（止まって待たない）。9番が抜けたら向きを変えて追う
+    if(s<.9&&c.pos.x<SCX+4){if(!v['up'+n])v['up'+n]=p.pos.clone();Go(p,V(v['up'+n].x-2.6,p.pos.z+(c.pos.z-p.pos.z)*.12),5.5,'Ready',1,c.pos);return}Go(p,V(Math.min(50.5,Math.max(p.pos.x,c.pos.x+lead)),Math.max(c.pos.z+1.6+dz*.15,GZ+dz*.5+(p.pos.z-GZ)*.5)),6.4,'Auto',1,c.pos)});
   Go(O(15),V(Math.min(50.5,c.pos.x+1.5),c.pos.z+3),6.5,'Auto',1,c.pos);
   // 相手9番は後ろから追い続け、ゴール前で飛びつく
   if(c.pos.x<48.8)Go(O(9),V(Math.min(O(9).pos.x+.3,c.pos.x-1.2),c.pos.z-1.8),9.3,'Auto',1,c.pos);else Go(O(9),A(c.pos,V(-.5,-.3)),8,'Tackle',0,c.pos);
   // 相手のカメラ側のFL：押されていて離れるのが遅れる
-  if(s<2.4)PackPose(false,-1.1,[7]);else Go(O(7),V(Math.min(O(7).pos.x+1,c.pos.x-3),O(7).pos.z),6,'Auto',1,c.pos);
-  if(s<.7)PackPose(true,1.1,[1,2,3,4,5,6,7]);else[6,7,4,5].forEach((n,i)=>Go(J(n),A(c.pos,V(-4-i*1.5,-1-i*.6)),5.5,'Auto',1,c.pos));
-  if(s<.7)PackPose(true,1.1,[1,2,3]);else[1,2,3].forEach((n,i)=>Go(J(n),A(c.pos,V(-9-i*1.5,-2+i)),4.5,'Auto',1,c.pos));
-  if(s<2.4)PackPose(false,-1.1,[1,2,3,4,5,6]);else[6,4,5,1,2,3].forEach((n,i)=>Go(O(n),V(Math.min(c.pos.x-6-i*1.5,O(n).pos.x+1),O(n).pos.z+(c.pos.z-O(n).pos.z)*.02),5,'Auto',1,c.pos));
+  if(s<.6)PackPose(false,-1.1,[7]);else Go(O(7),V(Math.min(O(7).pos.x+1,c.pos.x-3),O(7).pos.z),6,'Auto',1,c.pos);
+  if(s<.35)PackPose(true,1.1,[6]);else Go(J(6),A(c.pos,V(-3.2,1.4)),7.4,'Auto',1,c.pos);
+  if(s<.6)PackPose(true,1.1,[4,5,7]);else{Go(J(4),A(c.pos,V(-6,-1.4)),6.4,'Auto',1,c.pos);Go(J(5),A(c.pos,V(-7.5,1.6)),6.2,'Auto',1,c.pos);Go(J(7),V(Math.min(46,c.pos.x-5),SCZ+OPEN*9),6.5,'Auto',1,V(60,SCZ+OPEN*9))}
+  if(s<1.0)PackPose(true,1.1,[1,2,3]);else[1,2,3].forEach((n,i)=>Go(J(n),V(Math.min(44,c.pos.x-11-i*.8),SCZ+1+i*2.2),4.5,'Auto',0,c.pos));
+  if(s<.6)PackPose(false,-1.1,[6]);else Go(O(6),V(Math.min(O(6).pos.x+1,c.pos.x-3.5),O(6).pos.z+(c.pos.z-O(6).pos.z)*.03),6,'Auto',1,c.pos);
+  if(s<1.0)PackPose(false,-1.1,[1,2,3,4,5]);else[4,5,1,2,3].forEach((n,i)=>Go(O(n),V(Math.min(c.pos.x-6-i*1.5,O(n).pos.x+1),O(n).pos.z+(c.pos.z-O(n).pos.z)*.02),5,'Auto',1,c.pos));
   Go(O(8),s<1.2?O(8).pos:A(c.pos,V(-3,-1.5)),s<1.2?0:6.5,'Auto',1,c.pos);Go(J(8),A(c.pos,V(-2.4,-1.4)),6.8,'Auto',1,c.pos);
   Go(REF,A(c.pos,V(-6,5)),6.5,0,0,c.pos);
   if(!stop&&c.pos.x>46.5){Go(O(12),A(c.pos,V(.2,.7)),7.5,'Tackle',0,c.pos);if(D2(O(12).pos,c.pos)<1.1&&!v.tk){v.tk=1;Pow(A(c.pos,V3(0,1.2,0)),'ドン！')}}}
@@ -599,7 +616,7 @@ function Separate(){const P=ALL.filter(p=>p.pos.x>-60),hb=sim.ball.mode=='held'?
 function step(){
   if(sim.done)return;if(sim.bi<0)nextBeat();
   const b=BEATS[sim.bi];sim.bt+=DT;sim.t+=DT;sim.vt+=DT;REF.arm=null;AR1.arm2=AR2.arm2=null;
-  b.update&&b.update(sim.bt);for(const p of ALL)if(p.team!='R'&&p.touchT!==sim.t&&p.pos.x>-60)DefaultMove(p);for(const p of ALL)if(p.faceLock&&p.faceLock.u>sim.t)p.face=p.faceLock.v.clone();{const bb=sim.ball;for(const p of ALL){if(p.pose!='Bind')continue;const h=bb.mode=='held'&&bb.holder?bb.holder.pos:bb.pos;if(bb.mode=='flight'||Math.hypot(p.pos.x-h.x,p.pos.z-h.z)>6.5)p.pose='Auto'}}if(sim.v.cs&&(b.name=='convset'||b.name=='convkick')){Go(AR1,V(53.2,3.4),5,'Auto',0,V(0,3.4));Go(AR2,V(53.2,-3.4),5,'Auto',0,V(0,-3.4));if(sim.v.goalUp){AR1.arm2=AR2.arm2={e:Math.PI*.47,r:.15}}}else{const a1=sim.v.a1||50,a2=sim.v.a2||50;Go(AR1,V(a1,36.5),8,'Auto',0,V(a1,0));Go(AR2,V(a2,-36.5),8,'Auto',0,V(a2,0))}for(const p of ALL)tickPlayer(p,DT);Separate();if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
+  b.update&&b.update(sim.bt);for(const p of ALL)if(p.team!='R'&&p.touchT!==sim.t&&p.pos.x>-60)DefaultMove(p);for(const p of ALL)if(p.faceLock&&p.faceLock.u>sim.t)p.face=p.faceLock.v.clone();{const bb=sim.ball;for(const p of ALL){if(p.pose!='Bind')continue;const h=bb.mode=='held'&&bb.holder?bb.holder.pos:bb.pos;if(bb.mode=='flight'||Math.hypot(p.pos.x-h.x,p.pos.z-h.z)>(p.scrumT===sim.t?10:6.5))p.pose='Auto'}}if(sim.v.cs&&(b.name=='convset'||b.name=='convkick')){Go(AR1,V(53.2,3.4),5,'Auto',0,V(0,3.4));Go(AR2,V(53.2,-3.4),5,'Auto',0,V(0,-3.4));if(sim.v.goalUp){AR1.arm2=AR2.arm2={e:Math.PI*.47,r:.15}}}else{const a1=sim.v.a1||50,a2=sim.v.a2||50;Go(AR1,V(a1,36.5),8,'Auto',0,V(a1,0));Go(AR2,V(a2,-36.5),8,'Auto',0,V(a2,0))}for(const p of ALL)tickPlayer(p,DT);Separate();if(STYLE>=2)for(const p of ALL)dirtTick(p);tickBall(DT);
   if(sim.catcher&&sim.ball.done){Hold(sim.catcher)}
   b.post&&b.post(sim.bt);
   if((sim.cam.type=='close'||sim.cam.type=='tac')&&sim.t>sim.cam.until)sim.cam.type='wide';
@@ -630,9 +647,9 @@ function pose(p,dt){
   // 外れたタックル（映像: 低く飛び込み、腕を相手の脚へ伸ばしたまま地面に落ちる。手を上げてよけるのではない）
   if(P=='Lunge'){const u=cl01((sim.t-(p.lungeT??sim.t))/.35);lean=lerp(1.0,1.45,u);drop=lerp(.2,.36,u);brow=2;bob=0;look=.25;hp=[v3(-.3,lerp(.4,.2,u),1.05),v3(.3,lerp(.4,.2,u),1.1)];fp=[v3(-.25,.15,-.9),v3(.25,.2,-1.1)]}
   if(P=='Smother'){lean=.45;drop=.06;brow=2;bob=0;hp=[v3(-.44,.92,.72),v3(.44,.92,.72)];fp=[v3(-.3,.1,-.1),v3(.3,.1,-.55)]}
-  if(P=='Bind'){lean=1.42;drop=-.3;look=.5;brow=2;bob=0;hp=[v3(-.42,.52,.85),v3(.42,.56,.8)];
+  if(P=='Bind'){lean=1.42;drop=-.16;look=.5;brow=2;bob=0;hp=[v3(-.42,.52,.85),v3(.42,.56,.8)];
     // 押す足は一人ずつ違う（1/1 柴さん「足が揃っているのは不自然」、映像: 足は広く後ろに伸ばし、前後にずらして爪先で押す）
-    const h=(p.num*37+(p.team=='J'?11:5))%13/13,h2=(p.num*53+(p.team=='J'?3:7))%11/11,back=p.num==4||p.num==5||p.num==8?-1.0:p.num>=6?-.85:-.7,
+    const h=(p.num*37+(p.team=='J'?11:5))%13/13,h2=(p.num*53+(p.team=='J'?3:7))%11/11,back=p.num==4||p.num==5||p.num==8?-.68:p.num>=6?-.6:-.55,
       w=.3+h2*.14,st=.18+h*.32,lf=h>.5?1:-1,ph2=sim.t*3.2+p.num*1.7,step=spd>.15?.07:.025;
     fp=[v3(-w,.1+Math.max(0,Math.sin(ph2))*.06,back+(lf>0?0:-st)+Math.sin(ph2)*step),v3(w,.1+Math.max(0,-Math.sin(ph2))*.06,back+(lf>0?-st:0)-Math.sin(ph2)*step)]}
   if(P=='Jackal'){lean=1.3;drop=-.08;look=.4;brow=2;bob=0;hp=[v3(-.2,.25,.8),v3(.2,.25,.8)];fp=[v3(-.38,.1,-.05),v3(.38,.1,-.2)]}
