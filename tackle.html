@@ -452,9 +452,9 @@ const MZ=(bz,o)=>Math.abs(bz+o)>33.5?cz35(bz-o):bz+o;   // タッチの外には
 const LC=(bz,n)=>{const h=(n-1)/2*4.6;return Math.max(-33.5+h,Math.min(33.5-h,bz))};   // 守りの一線はタッチに固まらない
 // ---- 台本にない選手：攻めはボールの後ろでついて走る、守りはボールの前で一線（止まらない） ----
 const AOFF=[[-3.5,5],[-4,-4.5],[-6,9],[-6.5,-9],[-8,13.5],[-9,-13],[-10.5,18],[-13,2],[-5,1.5],[-7.5,-2],[-11,-17],[-12,22],[-14,-6],[-9,5]];
-function BG(busy,lead,dl,sp){const b=sim.ball.pos,bx=b.x,bz=b.z;let i=0;
+function BG(busy,lead,dl,sp,zo=0){const b=sim.ball.pos,bx=b.x,bz=b.z;let i=0;
   for(const p of LJ){if(busy.includes(p))continue;const o=AOFF[i++%AOFF.length];Go(p,V(bx+o[0],MZ(bz,o[1])),sp,'Auto',0,V(bx+8,bz))}
-  const ds=LS.filter(p=>!busy.includes(p)&&p.num!=15);const n=ds.length,lc=LC(bz,n);
+  const ds=LS.filter(p=>!busy.includes(p)&&p.num!=15);const n=ds.length;let lc=LC(bz,n);if(zo){const r=((bz-lc)%4.6+4.6)%4.6;lc+=r-2.3}   // zo：ボール持ちの走る筋を守りの間にする
   ds.forEach((p,k)=>{const z=lc+(k-(n-1)/2)*4.6,x=(dl<bx?dl:Math.max(dl,bx+2.2))+Math.abs(z-bz)*.08;Go(p,V(x,z),sp,'Ready',0,V(x-8,z))});
   if(!busy.includes(O(15)))Go(O(15),V(bx+18,cz35(bz+2)),sp,'Auto',0,b);
   if(lead!==false)Go(REF,V(bx-3.5,cz35(bz+5.5)),sp+1,'Auto',0,V(bx+6,bz))}
@@ -536,11 +536,33 @@ Add(pre+'hit',3.4,{slow:sl,enter(){sim.v.k0=null},
     Go(J(12),A(c.pos,V(-2.5,2.5)),6);Go(O(13),A(sim.ball.pos,V(1.5,4.5)),7,'Auto',1,sim.ball.pos);
     BG([c,t,O(13),b13,b11,J(12)],1,sim.ball.pos.x-4,6)}});
 }
-Ex1('a',false);Ex1('ar',true);Ex2('b',false);Ex2('br',true);Ex3('c',false);Ex3('cr',true);
+// ===== 例4：ハンドオフ（第2便、6試合で確かめた：当たる0.3〜0.4秒前にボールを遠い腕へ→1.5〜2mで近い腕を伸ばす→接触の0.1秒前に手が頭〜肩に乗る→体の横を抜ける） =====
+function Ex4(pre,rp){const sl=rp?.35:1,X0=-6,Z0=10;
+Add(pre+'set',rp?1.0:1.8,{slow:sl,enter(){SetUp(rp?'スローで':'例4　ハンドオフ',rp?'近い腕を伸ばし、手を相手の肩に乗せて押し、体の横を抜ける':'正面に来た守りを腕で押しのける',31*60+12,0);
+    PlaceBG(X0-2,Z0,X0+16);Place(J(13),V(X0,Z0),V(X0+8,Z0),'Carry');Hold(J(13));Place(O(13),V(X0+16,Z0+1.0),V(X0,Z0),'Ready');Place(J(12),V(X0-3,Z0-3),V(X0+8,Z0));Place(J(14),V(X0-4,Z0+6),V(X0+8,Z0));sim.focus=V3(X0+10,1,Z0);
+    if(rp){sim.v.marks={j:1,k:1};Cam.Tac(V3(X0+11,3.8,Z0-9.5),V3(X0+14,.8,Z0+.5),9)}else Cam.Tac(V3(X0+9,6.5,Z0-14),V3(X0+12,.5,Z0+1),9)},
+  update(s){const c=J(13);Go(c,A(c.pos,V(5,0)),7,'Carry',1);Go(O(13),V(X0+15,Z0+.8),1.2,'Ready',0,c.pos);Go(J(12),A(c.pos,V(-2.6,-2.6)),7);Go(J(14),A(c.pos,V(-4,6)),6.8);BG([c,O(13),J(12),J(14)],1,X0+15,3,2.3)}});
+Add(pre+'hit',3.0,{slow:sl,enter(){sim.v.st=0},
+  update(s){const c=J(13),d=O(13),v=sim.v,dist=d.pos.x-c.pos.x,side=1;
+    if(v.st==0&&dist<3.0){v.st=1;v.ball=s;if(rp)Term('①ボールを遠い腕へ','当たる0.3〜0.4秒前に、ボールを相手と反対の腕に持ち替える',2.4)}
+    if(v.st==1&&dist<1.9){v.st=2;v.arm=s;if(rp)Term('②近い腕を伸ばす','1.5〜2mで、相手に近い腕をまっすぐ前へ',2.2)}
+    if(v.st==2&&dist<1.1){v.st=3;v.hit=s;Pow(A(d.pos,V3(0,1.3,0)));if(rp)Term('③手を肩に乗せて押す','接触の少し前に手が相手の頭〜肩に乗る。押した反動で体の横を抜ける',2.8);else Say('ハンドオフ！腕で押しのけて、横を抜けた！')}
+    const k=v.st>=3?s-v.hit:-1;
+    // ボール持ち：押した後は相手と反対側へ少しずれて抜ける
+    if(k<0)Go(c,A(c.pos,V(5,v.st>=1?-side*.25:0)),7,'Carry',1);else Go(c,A(c.pos,V(5,-side*(k<.4?.9:.1))),k<.3?5.8:7.2,'Carry',1);
+    // 腕：近い腕（相手側）を伸ばす。arm=左手、arm2=右手
+    const reach=v.st>=2&&(k<0||k<.45),ar={e:k<0?.3:.35,r:.6};c.arm=null;c.arm2=null;if(reach){if(side>0)c.arm2=ar;else c.arm=ar}
+    // 守り：正面から寄り、押されて低く飛び込むが届かない（Lunge→Ground）
+    if(k<0)Go(d,V(d.pos.x-.6,c.pos.z+side*.5),2.2,'Ready',0,c.pos);else if(k<.1)Go(d,A(d.pos,V(-.3,side*.3)),2,'Ready',0,c.pos);else Go(d,A(c.pos,V(-.2,side*.9)),3,'Lunge',0,c.pos);
+    Go(J(12),A(c.pos,V(-2.6,-2.6)),7);Go(J(14),A(c.pos,V(-4,6)),6.8);BG([c,d,J(12),J(14)],1,X0+15,3,2.3);if(s>2.9)c.arm=c.arm2=null}});
+}
+
+Ex1('a',false);Ex1('ar',true);Ex2('b',false);Ex2('br',true);Ex3('c',false);Ex3('cr',true);Ex4('d',false);Ex4('dr',true);
 Mark('a',J(4),'持つ人','#7fd1ff');Mark('b',O(3),'1人目','#ffd84d',.9);Mark('c',O(12),'2人目','#ffd84d',1.8);
 Mark('d',J(14),'持つ人','#7fd1ff');Mark('e',O(6),'前の1人目','#ffd84d',.9);Mark('f',O(13),'内の2人目','#ffd84d',1.8);
+Mark('j',J(13),'ボールを持つ','#7fd1ff');Mark('k',O(13),'守り','#ffd84d',.9);
 Mark('g',J(10),'抜けた人','#7fd1ff');Mark('h',O(12),'横から','#ffd84d',.9);Mark('i',J(13),'つなぐ','#ff6b6b',1.8);
-const CHAP=[['aset','例1 ダブルタックル'],['bset','例2 タッチ際の挟み込み'],['cset','例3 BKの横から']];
+const CHAP=[['aset','例1 ダブルタックル'],['bset','例2 タッチ際の挟み込み'],['cset','例3 BKの横から'],['dset','例4 ハンドオフ']];
 
 // ---------- 1コマ進める ----------
 function tickPlayer(p,dt){
