@@ -20,7 +20,7 @@ header{padding:14px max(3vw,12px) 8px;display:flex;gap:12px;align-items:baseline
 header p{margin:0;font-size:14px;opacity:.75}
 #stage{position:relative;width:100%;aspect-ratio:16/9;max-height:80vh;background:#7fb069;overflow:hidden}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#score{position:absolute;left:12px;top:12px;display:flex;font-weight:800;font-size:clamp(12px,1.8vw,17px);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #0005}
+#score{display:none!important;position:absolute;left:12px;top:12px;display:flex;font-weight:800;font-size:clamp(12px,1.8vw,17px);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #0005}
 #score span{padding:4px 10px;color:#fff;font-variant-numeric:tabular-nums}
 #score .j{background:var(--red)}#score .s{background:var(--navy)}#score .c{background:#111}
 #term{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fff;color:#111;border-radius:12px;padding:6px 16px;text-align:center;box-shadow:0 4px 14px #0006;border-bottom:4px solid #f5a524;max-width:min(60%,520px);display:none}
@@ -86,11 +86,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #f5a524;outline-offse
   <span id="tt">0.0秒</span>
 </div>
 <ul class="notes">
-  <li><b>練習1 1対1アップダウン</b>：2人組×5が横一列（間3〜4m）。肩を合わせて、ゆっくり低く下がって上がる。コーチは組の間を歩いて姿勢を直す。</li>
-  <li><b>練習2 8人対スクラムマシン</b>：台の上に次の組が乗って重しに。組んで10〜15秒押し、離れて組み直す。9番役が横でボールを持つ。</li>
-  <li><b>練習3 7人のワイドパス</b>：横一列5〜10m間隔で走りながら、端から端へパスを回す。</li>
-  <li><b>練習4 シールド2枚を相手にしたアタック</b>：ゴール前。2〜3人で走り出し、シールドに当たる・かわす。外を回って列の後ろへ戻る。</li>
-  <li>コーチは仮に審判の服で表示しています。</li>
+  <li>練習用ジャージ：試合メンバーは黒、それ以外はオレンジ。練習グラウンド（観客なし）。</li>
+  <li><b>練習1 1対1アップダウン</b>：2人組×5が横一列（間3〜4m）。肩を合わせて、ゆっくり低く下がって上がる（コンタクト前の準備）。コーチは組の間を歩いて姿勢を直す。</li>
+  <li><b>練習2 8人対スクラムマシン</b>：台の上に次の組が乗って重しに。いきなり組まず、まずクラウチ・バインド・セットのタイミングを合わせる。それから組んで押す。9番役は左側からボールを入れる。</li>
+  <li><b>練習3 4人のパス回し</b>：4人で走りながらパス。パスした人は止まらず、ボールを追って受け手の内側後ろにつく（サポート）。</li>
+  <li><b>練習4 シールド2枚を相手にしたアタック</b>：シールドは体の前に構える。2〜3人で走り出し、当たる・かわす。外を回って列の後ろへ戻る。</li>
 </ul>
 <script>window.LOOKSTYLE=2</script>
 <script src="three.min.js"></script>
@@ -121,17 +121,22 @@ const field=tex(2048,1324,(g,W,H)=>{g.fillStyle='#4f9a3c';g.fillRect(0,0,W,H);
 const pitch=new T.Mesh(new T.PlaneGeometry(130,84),new T.MeshLambertMaterial({map:field}));pitch.rotation.x=-Math.PI/2;S.add(pitch);
 const ground=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshLambertMaterial({color:0x3a6e2e}));ground.rotation.x=-Math.PI/2;ground.position.y=-0.02;S.add(ground);
 [-50,50].forEach(x=>{const m=toon(0xffffff);[-2.8,2.8].forEach(z=>{const p=new T.Mesh(new T.CylinderGeometry(.12,.12,13,8),m);p.position.set(x,6.5,z);S.add(p);
-  const pad=new T.Mesh(new T.CylinderGeometry(.35,.35,1.8,10),toon(x<0?0xd7192e:0x1b2a5c));pad.position.set(x,.9,z);S.add(pad)});
+  const pad=new T.Mesh(new T.CylinderGeometry(.35,.35,1.8,10),toon(0x3b4a6b));pad.position.set(x,.9,z);S.add(pad)});
   const cb=new T.Mesh(new T.CylinderGeometry(.1,.1,5.6,8),m);cb.rotation.x=Math.PI/2;cb.position.set(x,3,0);S.add(cb)});
-const crowd=tex(512,128,(g,W,H)=>{g.fillStyle='#2b3550';g.fillRect(0,0,W,H);const cs=['#d7192e','#fff','#1b2a5c','#f2c94c','#e88','#9bd'];
-  for(let i=0;i<1400;i++){g.fillStyle=cs[i%6];g.beginPath();g.arc((i*97.13)%W,(i*31.7)%H,2.2,0,7);g.fill()}});
-crowd.wrapS=T.RepeatWrapping;crowd.repeat.set(6,1);
-[-48,48].forEach(z=>{const st=new T.Mesh(new T.BoxGeometry(150,16,10),toon(0xffffff,crowd));st.position.set(0,8,z);S.add(st);
-  const ad=new T.Mesh(new T.BoxGeometry(124,1.1,.3),toon(z<0?0xf2c94c:0xffffff));ad.position.set(0,.55,z<0?-39:39);S.add(ad)});
-[-66,66].forEach(x=>{const st=new T.Mesh(new T.BoxGeometry(10,16,100),toon(0xffffff,crowd));st.position.set(x,8,0);S.add(st)});
+// 練習グラウンド（観客のいないクラブのグラウンド）：低い柵・木・クラブハウス・ベンチ・ボール籠
+{const fm=toon(0xdadada),tr=toon(0x2f6b2a),tk=toon(0x6b4a2b),hs=toon(0xcfc6b4),rf=toon(0x5a5f66);
+ [-40,40].forEach(z=>{const r=new T.Mesh(new T.BoxGeometry(124,.08,.08),fm);r.position.set(0,1.0,z);S.add(r);for(let x=-62;x<=62;x+=4){const q=new T.Mesh(new T.BoxGeometry(.08,1.0,.08),fm);q.position.set(x,.5,z);S.add(q)}});
+ [-62,62].forEach(x=>{const r=new T.Mesh(new T.BoxGeometry(.08,.08,80),fm);r.position.set(x,1.0,0);S.add(r)});
+ for(let i=0;i<46;i++){const x=-75+((i*37)%150),z=(i%2?1:-1)*(50+(i*13)%14),h=6+(i*7)%5;const t=new T.Mesh(new T.ConeGeometry(2.4,h,7),tr);t.position.set(x,h/2+1.2,z);S.add(t);const k=new T.Mesh(new T.CylinderGeometry(.3,.3,1.4,6),tk);k.position.set(x,.7,z);S.add(k)}
+ for(let i=0;i<10;i++){const z=-36+i*8,h=7+(i*5)%4;[-76,76].forEach(x=>{const t=new T.Mesh(new T.ConeGeometry(2.4,h,7),tr);t.position.set(x,h/2+1.2,z);S.add(t)})}
+ const hb=new T.Mesh(new T.BoxGeometry(22,6,9),hs);hb.position.set(-20,3,-52);S.add(hb);const hr=new T.Mesh(new T.BoxGeometry(23,.6,10),rf);hr.position.set(-20,6.3,-52);S.add(hr);
+ for(let i=0;i<6;i++){const w=new T.Mesh(new T.BoxGeometry(2,1.4,.1),toon(0x7fa7c9));w.position.set(-29+i*3.6,3.6,-47.45);S.add(w)}
+ const bn=new T.Mesh(new T.BoxGeometry(6,.45,.6),toon(0x8a5a35));bn.position.set(10,.45,-41.5);S.add(bn);
+ const bag=new T.Mesh(new T.CylinderGeometry(.55,.5,.9,10),toon(0x1c1c1c));bag.position.set(-6,.45,-38.5);S.add(bag);
+ for(let i=0;i<6;i++){const bl=new T.Mesh(new T.SphereGeometry(.16,8,6),toon(0xffffff));bl.scale.set(1,1,1.5);bl.position.set(-6+((i%3)-1)*.22,.95,-38.5+(i>2?.2:-.2));S.add(bl)}}
 
 // ---------- 2頭身の選手 ----------
-const LOOK={J:{nation:'JPN',shirt:'#d7192e',hoop:'#ffffff',short:0xf4f4f4,num:'#1b2a5c'},S:{nation:'SCO',shirt:'#1b2a5c',short:0xf4f4f4,num:'#ffffff'},R:{shirt:'#18a58a',short:0x111111,num:'#fff'}};
+const LOOK={J:{nation:'JPN',shirt:'#23262d',hoop:'#23262d',short:0x1c1c1c,num:'#ffffff'},S:{nation:'JPN',shirt:'#f08a24',short:0x1c1c1c,num:'#23262d'},R:{shirt:'#3b4a6b',short:0x3b4a6b,num:'#3b4a6b'}};
 const SKIN=[0xf1c9a5,0xe5b48c,0xd39b72,0xf6d6b8,0xb9805a];
 const shirtTex={};['J','S','R'].forEach(k=>shirtTex[k]=tex(128,128,(g,W,H)=>{g.fillStyle=LOOK[k].shirt;g.fillRect(0,0,W,H);if(k=='J'){g.fillStyle=LOOK[k].hoop;for(let y=10;y<H;y+=36)g.fillRect(0,y,W,14)}}));
 const shadowM=new T.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false});
@@ -287,7 +292,7 @@ const DIRTY={Ground:.1,Tackle:.08,Jackal:.03,Knees:.06,Smother:.05};
 function dirtTick(p){if(p.mud)p.dirt+=DT*(DIRTY[p.pose]||0)}
 for(let n=1;n<=15;n++)makePlayer('J',n);for(let n=1;n<=15;n++)makePlayer('S',n);
 const REF=makePlayer('R',0),AR1=makePlayer('R',0),AR2=makePlayer('R',0);
-[AR1,AR2].forEach(a=>{const fl=new T.Mesh(new T.BoxGeometry(.04,.36,.5),toon(0xf2c94c));fl.position.set(0,.2,.25);a.hands[1].add(fl)});
+
 const J=n=>JP[n-1], O=n=>SC[n-1];
 
 // ---------- ボール ----------
@@ -448,7 +453,7 @@ const MACH=new T.Group();{const k=new T.MeshLambertMaterial({color:0x2b2b2b}),w=
 MACH.visible=false;S.add(MACH);
 const SHD=[0,1].map(()=>{const m=new T.Mesh(new T.BoxGeometry(.28,1.1,.75),new T.MeshLambertMaterial({color:0xd8322c}));m.visible=false;S.add(m);return m});
 setInterval(()=>{if(!sim)return;const v=sim.v||{};MACH.visible=!!v.mach;if(v.mach){MACH.position.set(v.mach.x,0,-v.mach.z)}
-  SHD.forEach((m,i)=>{const p=v.shd&&v.shd[i];m.visible=!!p;if(p){const q=p.root.position,y=p.yaw||0;m.position.set(q.x-Math.sin(p.root.rotation.y)*.55,.95,q.z-Math.cos(p.root.rotation.y)*.55);m.rotation.y=p.root.rotation.y}})},16);
+  SHD.forEach((m,i)=>{const p=v.shd&&v.shd[i];m.visible=!!p;if(p){const q=p.root.position,y=p.yaw||0;m.position.set(q.x+Math.sin(p.root.rotation.y)*.62,.95,q.z+Math.cos(p.root.rotation.y)*.62)/* シールドは体の前に構える（背負うのはハイボールの相手役だけ） */;m.rotation.y=p.root.rotation.y}})},16);
 // ---- 待つ選手（控え）：少し離れて立ち、ゆっくり体を動かす ----
 function Idle(ps,cx,cz,s){ps.forEach((p,i)=>{const a=i*1.7,x=cx+(i%4)*2.3+Math.sin(s*.6+a)*.35,z=cz+Math.floor(i/4)*2.3+Math.cos(s*.5+a)*.35;Go(p,V(x,z),1.2,'Auto',0,V(x-6,z-6))})}
 function SetUp(title,sub){sim.v={noBindCut:1,practice:1};sim.catcher=null;Common(0,0,0);Say('');Term(title,sub,3.6)}
@@ -470,36 +475,53 @@ Add('p1ud',10,{update(s){const ph=Math.floor(s/2.2)%2,who=Math.min(4,Math.floor(
 
 // ===== 練習2：8人対スクラムマシン（台の上に次の組が乗って重しに。組む→押す10〜15秒→離れて組み直す） =====
 const MX=6,MZ=-2;const PK=[1,2,3,4,5,6,7,8].map(n=>J(n)),RIDE=[1,2,3,4,5,6].map(n=>O(n));
-const SLOT={1:[-.75,-.62],2:[-.72,0],3:[-.75,.62],4:[-1.75,-.32],5:[-1.75,.32],6:[-1.7,-.98],7:[-1.7,.98],8:[-2.75,0]};
+// 1番（ルースヘッド）・6番は左側（前を向いて左＝台本の +z）。9番も左側からボールを入れる（1/2 柴さん）
+const SLOT={1:[-.75,.62],2:[-.72,0],3:[-.75,-.62],4:[-1.75,.32],5:[-1.75,-.32],6:[-1.7,.98],7:[-1.7,-.98],8:[-2.75,0]};
 function Pack(mx,pose,sp,stag){PK.forEach(p=>{const o=SLOT[p.num],j=stag?((p.num*37)%7-3)*.04:0;Go(p,V(mx+o[0]+j,MZ+o[1]),sp,pose,0,V(mx+5,MZ+o[1]))})}
 function Riders(mx,s){RIDE.forEach((p,i)=>{const x=mx+.8+(i%3)*.9,z=MZ-.7+Math.floor(i/3)*1.4;Go(p,V(x,z),3,'Auto',0,V(mx-6,MZ));p.lift=.45})}
 Add('p2set',3,{enter(){SetUp('練習2　8人対スクラムマシン','台の上に次の組が乗って重しになる。8人で組んで押し、離れて組み直す');sim.v.mach=V(MX,MZ);
     PK.forEach(p=>{const o=SLOT[p.num];Place(p,V(MX-6+o[0],MZ+o[1]*1.6),V(MX,MZ))});RIDE.forEach((p,i)=>Place(p,V(MX+.8+(i%3)*.9,MZ-.7+Math.floor(i/3)*1.4),V(MX-6,MZ)));
-    Place(J(9),V(MX-2,MZ-3),V(MX,MZ));Hold(J(9));Place(REF,V(MX-.5,MZ-2.4),V(MX-1,MZ));Place(AR1,V(MX-1,MZ+3),V(MX-1,MZ));
+    Place(J(9),V(MX-2,MZ+3),V(MX,MZ));Hold(J(9));Place(REF,V(MX-.5,MZ-2.4),V(MX-1,MZ));Place(AR1,V(MX-3,MZ-4),V(MX-1,MZ));
     const rest=ALL.filter(p=>p.team!='R'&&!PK.includes(p)&&!RIDE.includes(p)&&p!==J(9));rest.forEach((p,i)=>Place(p,V(MX-8+(i%4)*1.6,MZ+8+Math.floor(i/4)*1.6),V(MX,MZ)));Place(AR2,V(30,-30),V(0,0));
     Cam.Tac(V3(MX-9,5.5,MZ-9),V3(MX-.5,.6,MZ),14)},
-  update(s){Pack(MX-2.2+s*.5,'Auto',1.6);Riders(sim.v.mach.x,s);Go(J(9),V(MX-2,MZ-3),1,'Auto',0,V(MX,MZ));Go(REF,V(MX-.5,MZ-2.4),1,'Auto',0,V(MX-1,MZ));Idle(ALL.filter(p=>p.team!='R'&&!PK.includes(p)&&!RIDE.includes(p)&&p!==J(9)),MX-8,MZ+8,s)}});
-Add('p2push',8,{enter(){Term('クラウチ・バインド・セット','パッドに当たったら押し続ける（10〜15秒）',3)},
-  update(s){const m=sim.v.mach;if(s>.9)m.x=MX+Math.min(1.8,(s-.9)*.25);Pack(m.x,s<.5?'Auto':'Bind',s<.9?2:1.2,1);if(s>.55&&s<.65&&!sim.v.hit){sim.v.hit=1;Pow(V3(m.x,.9,MZ))}
-    Riders(m.x,s);Go(J(9),V(m.x-1.6,MZ-3.9),1,'ScrumHalf',0,V(m.x-1,MZ));Go(REF,V(m.x-.4,MZ-2.6),.8,'Auto',0,V(m.x-1,MZ));Go(AR1,V(m.x-2,MZ+3),.8,'Auto',0,V(m.x-1,MZ));
+  update(s){Pack(MX-2.2+s*.5,'Auto',1.6);Riders(sim.v.mach.x,s);Go(J(9),V(MX-2,MZ+3),1,'Auto',0,V(MX,MZ));Go(REF,V(MX-.5,MZ-2.4),1,'Auto',0,V(MX-1,MZ));Idle(ALL.filter(p=>p.team!='R'&&!PK.includes(p)&&!RIDE.includes(p)&&p!==J(9)),MX-8,MZ+8,s)}});
+// いきなり組まない：まず「クラウチ・バインド・セット」の間合いを2回合わせてから、組んで押す（1/2 柴さん）
+const CBS=[['クラウチ',0,.9],['バインド',.9,1.7],['セット',1.7,2.5]];
+Add('p2cbs',6,{enter(){Term('クラウチ・バインド・セット','いきなり組まない。まずコールに合わせて、かがむ・つかむ・当たるのタイミングを8人でそろえる',3.6)},
+  update(s){const m=sim.v.mach,c=s%3,k=Math.floor(s/3);let d=1.0,po='Auto';
+    if(c<.9){d=.95;po='Wait'}else if(c<1.7){d=.85;po='Bind'}else if(c<2.5){d=0;po='Bind';if(!sim.v['h'+k]){sim.v['h'+k]=1;Pow(V3(m.x,.9,MZ))}}else{d=1.1;po='Wait'}
+    CBS.forEach(([w,t0])=>{const key='c'+k+w;if(c>=t0&&!sim.v[key]){sim.v[key]=1;Say('コーチ「'+w+'」'+(w=='セット'?'　8人がそろって当たる。押さずに離れて、もう一度':''))}});
+    Pack(m.x-d,po,d==0?2.6:1.8,1);Riders(m.x,s);Go(J(9),V(m.x-1.8,MZ+3.2),1,'Auto',0,V(m.x-1,MZ));Go(REF,V(m.x-.6,MZ-2.6),.8,'Auto',0,V(m.x-1,MZ));Go(AR1,V(m.x-3,MZ-4),.8,'Auto',0,V(m.x-1,MZ));
+    Idle(ALL.filter(p=>p.team!='R'&&!PK.includes(p)&&!RIDE.includes(p)&&p!==J(9)),MX-8,MZ+8,s)}});
+Add('p2push',8,{enter(){Term('組んで押す','タイミングがそろったら、セットで組んで押し続ける（10〜15秒）。9番は左側からボールを入れる',3.2)},
+  update(s){const m=sim.v.mach,c=s;let d=0,po='Bind';if(c<.8){d=.95;po='Wait'}else if(c<1.5){d=.85}
+    CBS.forEach(([w,t0])=>{const key='pp'+w;if(c>=t0*.85&&!sim.v[key]){sim.v[key]=1;Say('コーチ「'+w+'」')}});
+    if(s>1.9)m.x=MX+Math.min(1.8,(s-1.9)*.25);Pack(m.x-d,po,d==0?2:1.6,1);if(s>1.5&&!sim.v.hit){sim.v.hit=1;Pow(V3(m.x,.9,MZ))}
+    Riders(m.x,s);Go(J(9),s<3.5?V(m.x-1.7,MZ+3.2):V(m.x-.55,MZ+1.55),1,'ScrumHalf',0,V(m.x-1,MZ));if(s>3.5&&s<3.55)Say('9番が左側からボールを入れる');
+    Go(REF,V(m.x-.4,MZ-2.6),.8,'Auto',0,V(m.x-1,MZ));Go(AR1,V(m.x-3,MZ-4),.8,'Auto',0,V(m.x-1,MZ));
     Idle(ALL.filter(p=>p.team!='R'&&!PK.includes(p)&&!RIDE.includes(p)&&p!==J(9)),MX-8,MZ+8,s)}});
 Add('p2back',5,{enter(){Term('離れて組み直す','並ぶ時間・歩いて戻る時間が練習の半分くらい',3)},
   update(s){const m=sim.v.mach;PK.forEach(p=>{const o=SLOT[p.num];Go(p,V(m.x-4.5+o[0]*1.6,MZ+o[1]*2.6),1.6,'Auto',0,V(m.x,MZ))});Riders(m.x,s);
-    Go(J(9),V(m.x-3,MZ-3.2),1.4,'Auto',0,V(m.x,MZ));Go(REF,V(m.x-3.5,MZ-2),1.2,'Auto',0,PK[7].pos);Go(AR1,V(m.x-2,MZ+3),.8,'Auto',0,V(m.x-1,MZ));
+    Go(J(9),V(m.x-3,MZ+3.2),1.4,'Auto',0,V(m.x,MZ));Go(REF,V(m.x-3.5,MZ-2),1.2,'Auto',0,PK[7].pos);Go(AR1,V(m.x-3,MZ-4),.8,'Auto',0,V(m.x-1,MZ));
     Idle(ALL.filter(p=>p.team!='R'&&!PK.includes(p)&&!RIDE.includes(p)&&p!==J(9)),MX-8,MZ+8,s)}});
 
-// ===== 練習3：7人のワイドパス（横一列5〜10m間隔、走りながら端から端へ） =====
-const BK7=[9,10,12,13,11,14,15].map(n=>J(n));
-function Line7(x0,z0,s){BK7.forEach((p,i)=>{const h=sim.ball.holder===p;Go(p,V(x0+s*5.2-i*3.4+5,z0-i*7),h?5.4:5.2,h?'Carry':'Auto',1,V(x0+s*5.2+30,z0-i*7))})}
-Add('p3set',1.6,{enter(){SetUp('練習3　7人のワイドパス','7人が横一列（5〜10m間隔）。走りながら端から端へパスを回す');
-    BK7.forEach((p,i)=>Place(p,V(-20-i*3.4,20-i*7),V(10,20-i*7)));Hold(BK7[0]);Place(REF,V(-30,-2),V(-10,0));
-    const rest=ALL.filter(p=>p.team!='R'&&!BK7.includes(p));rest.forEach((p,i)=>Place(p,V(-34+(i%5)*1.6,27+Math.floor(i/5)*1.6),V(0,0)));Place(AR1,V(-40,30),V(0,0));Place(AR2,V(-40,-30),V(0,0));
+// ===== 練習3：4人のパス回し（1/2 柴さん: パス練習は4人。パスした人は受け手の後ろを回って外へ出て、もう一度もらえる位置へ） =====
+const BK4=[10,12,13,15].map(n=>J(n)),WAIT4=[9,11,14].map(n=>J(n));
+// 並び：ボール持ちから外へ 6m ごと、1人ごとに 4m 後ろ（斜めの列）。パスした人は止まらず、ボールを追って受け手の内側後ろにつく（サポート）
+function Line4(s){const v=sim.v,h=sim.ball.mode=='held'?sim.ball.holder:v.last||BK4[0],hi=BK4.indexOf(h),hx=sim.ball.mode=='held'?h.pos.x:-24+s*5.2;
+  BK4.forEach((p,i)=>{let tg;if(i>hi)tg=V(hx+.6-(i-hi)*4,v.z0-6*i);else if(i==hi)tg=V(hx+4,v.z0-6*i);else tg=V(hx-2.4-(hi-i)*1.2,v.z0-6*hi+2.6*(hi-i));
+    const hd=sim.ball.holder===p;if(i<hi&&p.pos.x>hx-1.6){Go(p,V(p.pos.x+1.5,lerp(p.pos.z,tg.z,.5)),1.6,'Auto',0,V(p.pos.x+30,p.pos.z));return}/* パスした後は後ろへ走らない。速度を落として受け手に前を行かせ、斜めに内側後ろへ */Go(p,tg,i<hi?6.8:hd?5.4:5.6,hd?'Carry':(i==hi+1&&v.ready?'HandsUp':'Auto'),i<hi,V(p.pos.x+30,p.pos.z))})}
+Add('p3set',1.6,{enter(){SetUp('練習3　4人のパス回し','4人で走りながらパス。パスした人は止まらず、ボールを追って受け手の内側後ろにつく');
+    const v=sim.v;v.z0=24;v.n=0;BK4.forEach((p,k)=>Place(p,V(-32-k*4,v.z0-6*k),V(10,v.z0-6*k)));Hold(BK4[0]);Place(REF,V(-36,32),V(-20,20));
+    WAIT4.forEach((p,i)=>Place(p,V(-40,24-i*2),V(0,20)));const rest=ALL.filter(p=>p.team!='R'&&!BK4.includes(p)&&!WAIT4.includes(p));rest.forEach((p,i)=>Place(p,V(-10+(i%5)*1.6,-28+Math.floor(i/5)*1.6),V(0,0)));Place(AR1,V(-44,-20),V(0,0));Place(AR2,V(-44,30),V(0,0));
     Cam.Wide()},
-  update(s){Line7(-25,20,s-1.6);Go(REF,V(-30+s*3,-2),3,'Auto',0,sim.ball.pos);Idle(ALL.filter(p=>p.team!='R'&&!BK7.includes(p)),-34,27,s)}});
-Add('p3run',7.5,{enter(){sim.v.pi=0;sim.v.pt=-1},
-  update(s){const v=sim.v;Line7(-25,20,s);if(sim.ball.mode=='held'&&sim.ball.holder===BK7[v.pi]&&s-v.pt>.55&&v.pi<6){v.pi++;v.pt=s;Throw(BK7[v.pi-1],BK7[v.pi],.55,.35)}
-    if(v.pi==6&&sim.ball.mode=='held'&&!v.t2){v.t2=1;Term('ボールを前に運ばない','受ける人は少し後ろ。走るスピードを落とさずに、胸の前で受けてすぐ次へ',3.2)}
-    Go(REF,V(-30+s*4,-2),4,'Auto',0,sim.ball.pos);Idle(ALL.filter(p=>p.team!='R'&&!BK7.includes(p)),-34,27,s)}});
+  update(s){Line4(s-1.6);Go(REF,V(-36+s*2,32),2,'Auto',0,sim.ball.pos);WAIT4.forEach((p,i)=>Go(p,V(-40,24-i*2),1,'Auto',0,sim.ball.pos));Idle(ALL.filter(p=>p.team!='R'&&!BK4.includes(p)&&!WAIT4.includes(p)),-10,-28,s)}});
+Add('p3run',7.5,{enter(){sim.v.pt=-1},
+  update(s){const v=sim.v;const h=sim.ball.mode=='held'?sim.ball.holder:null;v.ready=s-v.pt>.5;
+    if(h&&s-v.pt>1.1&&v.n<3&&s>.6){v.pt=s;const r=BK4[BK4.indexOf(h)+1];Throw(h,r,.45,.35);v.last=r;v.n++;
+      if(v.n==1)Term('パスしたら止まらずサポートへ','パスした人は走るのをやめない。ボールを追って受け手の内側後ろにつき、もう一度もらえる位置へ',3.4)}
+    if(v.n==3&&s>5.2&&!v.t3){v.t3=1;Term('4人で1本','端まで回したら、歩いて戻り次の4人が出る。パスの練習は4人ぐらいで回数を多く',3)}
+    Line4(s);Go(REF,V(-33+s*4,30),4,'Auto',0,sim.ball.pos);WAIT4.forEach((p,i)=>Go(p,V(-40+Math.min(s,3)*2,24-i*2),1.5,'Auto',0,sim.ball.pos));Idle(ALL.filter(p=>p.team!='R'&&!BK4.includes(p)&&!WAIT4.includes(p)),-10,-28,s)}});
 
 // ===== 練習4：シールド2枚を相手にしたアタック（ゴール前。2〜3人で走り出して当たる・かわす→外を回って列の後ろへ） =====
 const Q4=[10,12,13,11,14,15,9].map(n=>J(n)),SH=[O(4),O(5)];
