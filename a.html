@@ -629,10 +629,12 @@ function ScrumBreak(){const v=sim.v,t=sim.t-v.outT,b=B().pos,sc=v.sc;
   // 守りのパックはパスの側に近いFLがパスとほぼ同時→0.2〜0.3秒ずつ次の第3列→LO 1.3→フロントロー 2.0（第2便、6試合）。反対FLはLOの後ろを遅れて追う
   [[SC,7,6,1,[.35,.35,1.5,1.5,1.8]],[JP,6,7,-1,[.05,.3,.55,1.3,2.0]]].forEach(([tm,open,blind,f,T])=>{const P=n=>tm[n-1],jp=f<0,hold=ns=>PackPose(jp,jp?.5:-.5,ns);
     if(t<T[0])hold([open]);else if(jp){/* 守りのFLはボールを追って相手の前を横切らない。9番・10番の内側を埋める（センターへのタックルには間に合わない） */const zz=sc.z+clamp(b.z-sc.z,-7,7);Go(P(open),V(Math.min(b.x-1.6,sc.x-1),zz),6.4,'Auto',1,b)}else Go(P(open),A(b,V(2.2,1.2)),7.2,'Auto',1);
-    if(t<T[1])hold([8]);else Go(P(8),A(b,V(jp?-1.6:2.2,-1.2)),7.2,'Auto',1);
-    if(t<T[2])hold([blind]);else Go(P(blind),A(sc,V(jp?-3:4,16)),6.2,'Auto',1);
-    if(t<T[3])hold([4,5]);else[4,5].forEach((n,i)=>Go(P(n),A(b,V(jp?-4:5,i?2.5:-2.5)),6,'Auto'));
-    if(t<T[4])hold([1,2,3]);else[1,2,3].forEach((n,i)=>Go(P(n),A(sc,V(jp?-1.5:2,5+i*2.5)),4.5,'Auto'))})}
+    /* 1/2 柴さん: 全員がボールに集まらない。攻める側は次の攻めの型（ポッド）の位置へ、守る側はその相手の前に立つ */
+    const pod=(dx,dz)=>A(sc,V((jp?dx-4.5:dx)+(jp?1:-1)*Math.min(4,Math.max(0,t-2)*.8),dz+(b.z-sc.z)*.08)),fc=jp?V(sc.x+20,b.z):V(sc.x-20,b.z);
+    if(t<T[1])hold([8]);else Go(P(8),pod(4.5,3.5),6.6,'Auto',0,fc);
+    if(t<T[2])hold([blind]);else Go(P(blind),pod(3.5,-9),6,'Auto',0,fc);
+    if(t<T[3])hold([4,5]);else[4,5].forEach((n,i)=>Go(P(n),pod(6,24+i*2.2),6.4,'Auto',0,fc));
+    if(t<T[4])hold([1,2,3]);else[1,2,3].forEach((n,i)=>Go(P(n),pod(3.5,-2+i*2.2),4.5,'Auto',0,fc))})}
 Add('rush',3.0,{enter(){sim.v.outT=sim.t;Hold(O(9));Throw(O(9),O(10),.6,.5);sim.focus=null;Cam.ExtraWide();Term('ラッシュ','内側が一気に前へ。外は遅れて上がる',2.6);Say('ボールが出た！日本はラッシュ。内側の10番・12番が一気に前へ。')},
   update(s){Go(O(10),A(O(10).pos,V(-3,.4)),5,'HandsUp');[[12,.3],[13,.6],[14,.9]].forEach(([n,d])=>Go(O(n),s<d?O(n).pos:A(O(n).pos,V(-4,0)),5,n==12&&s>=d?'HandsUp':'Set'));
     Go(J(10),A(O(10).pos,V(-1.5,-.5)),7.2,'Ready',1);Go(J(12),A(A(O(12).pos,M(O(12).vel,.3)),V(-1.5,0)),7.8,'Ready',1);Go(J(13),A(J(13).pos,V(4,0)),5,'Ready');FBrun();
@@ -644,9 +646,9 @@ Add('contact',1.5,{update(s){Go(O(12),A(O(12).pos,V(-4,0)),4.5,'Carry');Go(J(12)
 Add('knockon',2.6,{enter(){const v=sim.v,p=O(12).pos.clone();v.ko=A(p,V(-3,.6));Kick(A(p,V3(0,1.1,0)),A(v.ko,V3(0,.15,0)),.65,.9);Cam.Close(2.4);Cut(J(12),'日本 12番　ドンピシャのタックル！',1.3);
   Term('スマザータックル→ノックオン','胸（ボール）へ当たり、ボールが前にこぼれる',2.8);Say('日本12番がドンピシャのタイミングで相手12番に当たった！ボールが前にこぼれます、ノックオン！')},
   update(s){const ko=sim.v.ko;Go(O(12),A(O(12).pos,V(.3,0)),2,s<.3?'Auto':'Ground',0,A(O(12).pos,V(-5,0)));Go(J(12),A(O(12).pos,V(-.45,-.15)),2,s<.3?'Smother':'Ground',0,O(12).pos);Go(J(13),A(ko,V(-.5,.6)),6.5,'Auto',1);
-    Go(REF,A(ko,V(-3,-5)),5,0,0,ko);Go(O(9),A(ko,V(1.6,-1.2)),4,'Ready',0,ko);Go(J(11),A(J(11).pos,V(1.2,.4)),2.5,'Ready',0,ko);[10,13,14].forEach(n=>Go(O(n),A(O(n).pos,V(-1,0)),3));ScrumBreak();
-    JP.forEach(p=>{if(p.num==12||p.num==13)return;if(D2(p.pos,ko)<13)Go(p,A(ko,V(-1.4,p.pos.z>ko.z?1.3:-1.3)),6.8,'Auto',1,ko)});
-    if(s>1.2&&s<1.25)Say('ターンオーバーのチャンス！近くの日本の選手はボールへ集まります。')},post(s){if(s>.8)RefArm(-95,-60)}});
+    Go(REF,A(ko,V(-3,-5)),5,0,0,ko);Go(O(9),A(ko,V(1.6,-1.2)),4,'Ready',0,ko);Go(J(11),A(J(11).pos,V(1.2,.4)),2.5,'Ready',0,ko);Go(J(15),V(ko.x-12-s*1.5,ko.z+s*3),4,'Auto',0,ko);if(s>.5)Go(J(10),V(ko.x-4,ko.z+5),5.5,'Auto',0,ko);[13,14].forEach(n=>Go(O(n),A(O(n).pos,V(-1,0)),3));if(s>.5){Go(O(10),V(ko.x+7,ko.z-5),5.5,'Auto',0,ko);Go(O(15),V(ko.x+20,ko.z+8),5,'Auto',0,ko)}/* ボールがこぼれたら10番・15番はすぐ守りの位置へ戻る */ScrumBreak();
+    {const nr=JP.filter(p=>p.num!=12&&p.num!=13&&p.pose!='Bind').sort((a,b)=>D2(a.pos,ko)-D2(b.pos,ko)).slice(0,2);nr.forEach((p,i)=>Go(p,A(ko,V(-1.6,i?1.4:-1.4)),6.8,'Auto',1,ko))}/* 近い2人だけがボールへ。ほかは自分の位置（攻めの型）に */
+    if(s>1.2&&s<1.25)Say('ターンオーバーのチャンス！近い2人がボールへ、ほかの選手はすぐ攻めの位置に広がります。')},post(s){if(s>.8)RefArm(-95,-60)}});
 // ターンオーバー：相手は守りの準備ができていない → キックではなく、空いた外へパスと走りで攻める
 function Celebrate(h,s,others){const c=h.pos;let k=0;JP.forEach(p=>{if(p===h)return;const d=D2(p.pos,c);if(d>32&&!others)return;const a=k++*0.9+.3,R=1.1+(k%3)*.55;
   Go(p,A(c,V(-Math.cos(a)*R,Math.sin(a)*R)),d<4?2.5:7.5,d<3?'Cheer':'Auto',d>4,c)});if(s>1.2)Go(h,h.pos,1,'Cheer')}
@@ -657,8 +659,9 @@ function Support(skip){const b=B().pos;[[6,-4,-2],[8,-5,2],[7,-6,-5],[9,-5,-1],[
   Go(J(14),V(b.x-8,-16),6.5,'Auto');Go(REF,A(b,V(-6,-7)),6.5,0,0,b)}
 Add('turnover',2.2,{enter(){const ko=sim.v.ko;Place(J(13),A(ko,V(-.6,.3)),A(ko,V(10,0)),'Carry');Hold(J(13));Cam.Wide();
   Term('ターンオーバー','相手は守りの準備ができていない。空いているスペースへ走る・パスする',3);Say('こぼれたボールを日本13番が拾った！スコットランドは攻めていた形のまま、守りの準備ができていません。')},
-  update(s){const c=J(13);Go(c,A(c.pos,V(5,.6)),6.8,'Carry');Go(J(10),A(c.pos,V(-2.5,4.5)),7.4,s>1?'HandsUp':'Auto');Go(J(15),V(c.pos.x-8,14),9.2,'Auto',1);Go(J(11),V(c.pos.x-5.5,26),7.6,'Auto');
-    if(D2(O(13).pos,c.pos)<1.7||sim.t-O(13).lungeT<1.6)Go(O(13),A(c.pos,M(c.vel,.15)),5,'Lunge',0,c.pos);else Go(O(13),A(A(c.pos,M(c.vel,.4)),V(1.6,-.4)),6.2,'Ready',0,c.pos);Go(O(14),V(c.pos.x+9,15),6,'Ready',0,c.pos);Go(O(15),V(c.pos.x+16,10),5.5,'Ready',0,c.pos);
+  update(s){const c=J(13),v=sim.v,q=O(13);/* BKはタックルをかわすとき少しステップ（内へ踏んで外へ切る）。大きなFWならまっすぐ */if(v.stp==null&&D2(q.pos,c.pos)<4.6)v.stp=sim.t;const su=v.stp==null?-1:sim.t-v.stp,sd=Math.sign(c.pos.z-q.pos.z)||1;
+    if(su<0||su>.75)Go(c,A(c.pos,V(5,.6)),6.8,'Carry');else if(su<.28)Go(c,A(c.pos,V(2,-sd*1.6)),4.6,'Carry');else Go(c,A(c.pos,V(3.2,sd*2.6)),7.6,'Carry',1);Go(J(10),A(c.pos,V(-2.5,4.5)),7.4,s>1?'HandsUp':'Auto');Go(J(15),V(c.pos.x-8,14),9.2,'Auto',1);Go(J(11),V(c.pos.x-5.5,26),7.6,'Auto');
+    if(D2(O(13).pos,c.pos)<1.7||sim.t-O(13).lungeT<1.6)Go(O(13),A(c.pos,M(c.vel,.15)),5,'Lunge',0,c.pos);else Go(O(13),A(A(c.pos,M(c.vel,.3)),V(1.2,-.3)),7.6,'Ready',1,c.pos);Go(O(14),V(c.pos.x+9,15),6,'Ready',0,c.pos);Go(O(15),V(c.pos.x+16,10),5.5,'Ready',0,c.pos);
     Scramble([13,14,15,12]);Support([]);if(s>1.2&&s<1.25)Say('前にスコットランド13番。13番は外の10番へパス。')},
   post(s){RefArm(-95,-60)},until:s=>s>.9&&D2(J(13).pos,O(13).pos)<3.6});
 Add('pass10',.9,{enter(){Throw(J(13),J(10),.5,.3)},update(s){Go(J(13),A(J(13).pos,V(1,0)),3,'Auto');Go(O(13),A(J(13).pos,V(.8,0)),5,'Ready');
