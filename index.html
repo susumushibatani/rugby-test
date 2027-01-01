@@ -623,9 +623,9 @@ Add('scrumpush',3.2,{enter(){Say('相手9番は右側。日本は左側を押し
 // スクラムのブレイク：8番とボールが出た側のFL → LO → 反対のFLは外へ → 最後にフロントロー
 function FBrun(){const q=O(12).pos,w=O(13).pos;Go(O(15),V(Math.max(q.x,w.x)+3.5,(q.z+w.z)/2+1.5),6.5,'Auto',1,V(q.x-20,q.z))}
 function ScrumBreak(){const v=sim.v,t=sim.t-v.outT,b=B().pos,sc=v.sc;
-  // 離れる順と秒（東芝・日野・リコーの映像、1/1）：ボールを出した側＝出た側のFL 0.15秒→8番 0.45→反対FL 0.8→LO 1.0→フロントロー 1.6。
+  // 離れる順と秒（第3便 日野対パナ2019 A1-1 がいちばんきれい）：ボールを出した側＝出た側のFLと8番が約0.35秒、残りは1.5秒以上組む、フロントロー 1.8。
   // 守りのパックはパスの側に近いFLがパスとほぼ同時→0.2〜0.3秒ずつ次の第3列→LO 1.3→フロントロー 2.0（第2便、6試合）。反対FLはLOの後ろを遅れて追う
-  [[SC,7,6,1,[.15,.45,.8,1.0,1.6]],[JP,6,7,-1,[.05,.3,.55,1.3,2.0]]].forEach(([tm,open,blind,f,T])=>{const P=n=>tm[n-1],jp=f<0,hold=ns=>PackPose(jp,jp?.5:-.5,ns);
+  [[SC,7,6,1,[.35,.35,1.5,1.5,1.8]],[JP,6,7,-1,[.05,.3,.55,1.3,2.0]]].forEach(([tm,open,blind,f,T])=>{const P=n=>tm[n-1],jp=f<0,hold=ns=>PackPose(jp,jp?.5:-.5,ns);
     if(t<T[0])hold([open]);else Go(P(open),A(b,V(jp?-1.6:2.2,1.2)),7.2,'Auto',1);
     if(t<T[1])hold([8]);else Go(P(8),A(b,V(jp?-1.6:2.2,-1.2)),7.2,'Auto',1);
     if(t<T[2])hold([blind]);else Go(P(blind),A(sc,V(jp?-3:4,16)),6.2,'Auto',1);
@@ -656,7 +656,7 @@ function Support(skip){const b=B().pos;[[6,-4,-2],[8,-5,2],[7,-6,-5],[9,-5,-1],[
 Add('turnover',2.2,{enter(){const ko=sim.v.ko;Place(J(13),A(ko,V(-.6,.3)),A(ko,V(10,0)),'Carry');Hold(J(13));Cam.Wide();
   Term('ターンオーバー','相手は守りの準備ができていない。空いているスペースへ走る・パスする',3);Say('こぼれたボールを日本13番が拾った！スコットランドは攻めていた形のまま、守りの準備ができていません。')},
   update(s){const c=J(13);Go(c,A(c.pos,V(5,.6)),6.8,'Carry');Go(J(10),A(c.pos,V(-2.5,4.5)),7.4,s>1?'HandsUp':'Auto');Go(J(15),V(c.pos.x-8,14),9.2,'Auto',1);Go(J(11),V(c.pos.x-5.5,26),7.6,'Auto');
-    Go(O(13),A(A(c.pos,M(c.vel,.4)),V(1.6,-.4)),6.2,'Ready',0,c.pos);Go(O(14),V(c.pos.x+9,15),6,'Ready',0,c.pos);Go(O(15),V(c.pos.x+16,10),5.5,'Ready',0,c.pos);
+    if(D2(O(13).pos,c.pos)<1.7||sim.t-O(13).lungeT<1.6)Go(O(13),A(c.pos,M(c.vel,.15)),5,'Lunge',0,c.pos);else Go(O(13),A(A(c.pos,M(c.vel,.4)),V(1.6,-.4)),6.2,'Ready',0,c.pos);Go(O(14),V(c.pos.x+9,15),6,'Ready',0,c.pos);Go(O(15),V(c.pos.x+16,10),5.5,'Ready',0,c.pos);
     Scramble([13,14,15,12]);Support([]);if(s>1.2&&s<1.25)Say('前にスコットランド13番。13番は外の10番へパス。')},
   post(s){RefArm(-95,-60)},until:s=>s>.9&&D2(J(13).pos,O(13).pos)<3.6});
 Add('pass10',.9,{enter(){Throw(J(13),J(10),.5,.3)},update(s){Go(J(13),A(J(13).pos,V(1,0)),3,'Auto');Go(O(13),A(J(13).pos,V(.8,0)),5,'Ready');
