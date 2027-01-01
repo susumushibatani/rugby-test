@@ -324,7 +324,7 @@ function freshSim(){return{t:0,vt:0,bi:-1,bt:0,done:false,catcher:null,focus:nul
   ball:{mode:'ground',pos:V3(0,.16,0),up:true,holder:null,f:null,done:true,vy:0},
   cam:{type:'wide',until:0,pos:null,look:null,seq:0},
   hud:{say:'',term:null,choice:null,shot:null,big:null,cut:null,pow:null},v:{}}}
-function resetPlayer(p){p.tkSide=null;p.tkT=-9;p.lungeT=-9;p.place=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.arm2=null;p.faceLock=null;p.high=false;p.max=6}
+function resetPlayer(p){p.tkSide=null;p.tkT=-9;p.lungeT=-9;p.place=false;p.tryReach=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.arm2=null;p.faceLock=null;p.high=false;p.max=6}
 function Place(p,pos,face,pose){resetPlayer(p);p.pos.set(pos.x,0,pos.z);p.target.copy(p.pos);p.pose=pose||'Auto';p.face=face.clone();p.yaw=Math.atan2(face.x-pos.x,face.z-pos.z);p.touchT=sim.t}
 // バックスのタックルは横から（12/31 柴さん: 正面から当たるだけにしない）。キャリアの横（タックラーがいた側）の腰に肩を当て、倒れた後もその横に寝る。
 // 正面にいたときはカメラと反対側（-z）から入る。FWは台本どおり。
@@ -638,7 +638,7 @@ function pose(p,dt){
   if(P=='Jackal'){lean=1.3;drop=-.08;look=.4;brow=2;bob=0;hp=[v3(-.2,.25,.8),v3(.2,.25,.8)];fp=[v3(-.38,.1,-.05),v3(.38,.1,-.2)]}
   if(P=='ScrumHalf'){lean=.8;drop=.27;look=.35;bob=0;hp=[v3(-.26,.25,.82),v3(.26,.25,.82)];fp=[v3(-.36,.1,0),v3(.36,.1,-.35)]}
   if(P=='Knees'){lean=1.0;drop=.36;bob=0;brow=1;look=.2;hp=[v3(-.3,.2,.55),v3(.3,.12,-.15)];fp=[v3(-.25,.1,-.7),v3(.25,.1,-.75)];if(p.place)hp[1]=v3(.35,.12,-1.0)}
-  if(P=='Ground'){const u=cl01((sim.t-p.groundT)/.45);lean=lerp(1.05,1.5,u);drop=lerp(.25,.36,u);bob=0;brow=sim.t-p.groundT<.6?2:-1;hp=[v3(-.5,.25,.6),v3(.5,.25,.6)];fp=[v3(-.25,.15,-.95),v3(.25,.18,-1.05)];if(p.place)hp[1]=v3(.38,.15,-1.25)}
+  if(P=='Ground'){const u=cl01((sim.t-p.groundT)/.45);lean=lerp(1.05,1.5,u);drop=lerp(.25,.36,u);bob=0;brow=sim.t-p.groundT<.6?2:-1;hp=[v3(-.5,.25,.6),v3(.5,.25,.6)];fp=[v3(-.25,.15,-.95),v3(.25,.18,-1.05)];if(p.place)hp[1]=v3(.38,.15,-1.25);if(p.tryReach)hp=[v3(-.2,.2,1.25),v3(.2,.2,1.25)]}
   const kt=sim.t-p.kickT;if(kt>=0&&kt<.5){const u=cl01(kt/.45),s2=Math.sin(u*Math.PI);lean=-.12+.1*(1-u);brow=1;fp=[v3(-.22,.1,.05),v3(.22,.1+.75*s2,lerp(-.5,.95,u))];hp=[v3(-.62,.95,.1),v3(.5,.6,-.2)]}
   if(p.arm2){const e=p.arm2.e,r=p.arm2.r,h=v3(Math.sin(r),0,Math.cos(r));hp[1]=v3(.42,1.0,.05).add(h.multiplyScalar(.85*Math.cos(e))).add(v3(0,.85*Math.sin(e),0))}
   if(p.arm){const e=p.arm.e,r=p.arm.r,h=v3(-Math.sin(r),0,Math.cos(r));hp[0]=v3(-.42,1.0,.05).add(h.multiplyScalar(.85*Math.cos(e))).add(v3(0,.85*Math.sin(e),0))}
