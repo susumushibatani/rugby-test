@@ -554,7 +554,7 @@ Add(pre+'hit',3.0,{slow:sl,enter(){sim.v.st=0},
     const reach=v.st>=2&&(k<0||k<.45),ar={e:k<0?.3:.35,r:.6};c.arm=null;c.arm2=null;if(reach){if(side>0)c.arm2=ar;else c.arm=ar}
     // 守り：正面から寄り、押されて低く飛び込むが届かない（Lunge→Ground）
     if(k<0)Go(d,V(d.pos.x-.6,c.pos.z+side*.5),2.2,'Ready',0,c.pos);else if(k<.1)Go(d,A(d.pos,V(-.3,side*.3)),2,'Ready',0,c.pos);else Go(d,A(c.pos,V(-.2,side*.9)),3,'Lunge',0,c.pos);
-    Go(J(12),A(c.pos,V(-2.6,-2.6)),7);Go(J(14),A(c.pos,V(-4,6)),6.8);BG([c,d,J(12),J(14)],1,X0+15,3,2.3);if(s>2.9)c.arm=c.arm2=null}});
+    Go(J(12),A(c.pos,V(-2.6,-2.6)),7);Go(J(14),A(c.pos,V(-4,6)),6.8);BG([c,d,J(12),J(14)],1,c.pos.x<X0+13?X0+15:c.pos.x-2,c.pos.x<X0+13?3:6.5,2.3);if(s>2.9)c.arm=c.arm2=null}});
 }
 
 Ex1('a',false);Ex1('ar',true);Ex2('b',false);Ex2('br',true);Ex3('c',false);Ex3('cr',true);Ex4('d',false);Ex4('dr',true);
