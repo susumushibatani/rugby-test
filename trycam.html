@@ -337,7 +337,7 @@ function freshSim(){return{t:0,vt:0,bi:-1,bt:0,done:false,catcher:null,focus:nul
   ball:{mode:'ground',pos:V3(0,.16,0),up:true,holder:null,f:null,done:true,vy:0},
   cam:{type:'wide',until:0,pos:null,look:null,seq:0},
   hud:{say:'',term:null,choice:null,shot:null,big:null,cut:null,pow:null},v:{}}}
-function resetPlayer(p){p.tkSide=null;p.scrLunge=0;p.tkT=-9;p.lungeT=-9;p.place=false;p.tryReach=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.arm2=null;p.faceLock=null;p.high=false;p.max=6}
+function resetPlayer(p){p.relF=0;p.tkSide=null;p.scrLunge=0;p.tkT=-9;p.lungeT=-9;p.place=false;p.tryReach=false;p.vel.set(0,0,0);p.sprint=false;p.pose='Auto';p.lastPose='Auto';p.face=null;p.lift=0;p.groundT=-9;p.kickT=-9;p.arm=null;p.arm2=null;p.faceLock=null;p.high=false;p.max=6}
 function Place(p,pos,face,pose){resetPlayer(p);p.pos.set(pos.x,0,pos.z);p.target.copy(p.pos);p.pose=pose||'Auto';p.face=face.clone();p.yaw=Math.atan2(face.x-pos.x,face.z-pos.z);p.touchT=sim.t}
 // バックスのタックルは横から（12/31 柴さん: 正面から当たるだけにしない）。キャリアの横（タックラーがいた側）の腰に肩を当て、倒れた後もその横に寝る。
 // 正面にいたときはカメラと反対側（-z）から入る。FWは台本どおり。
@@ -375,7 +375,8 @@ function GateGo(p,tg,f,sp,pose,face){const d=(p.pos.x-tg.x)*f,lat=Math.abs(p.pos
 function RuckPose(s,cp,f,carrier,b1,b2,tackler,jackal,half,jOff=2.4){
   const fwd=V(f,0),side=V(0,.5),ballAt=A(cp,M(fwd,-1.6));
   // ボールキャリアは前に倒れ、ボールを味方側へ長く置く（ロングリリース）
-  carrier.place=s>.35;Go(carrier,cp,3,s<.5?'Ground':'Knees',0,A(cp,M(fwd,5)));
+  // 頭はタッチライン方向（相手の方へ向けない）、体をくの字にして両手でボールを味方側へ
+  carrier.place=s>.35;carrier.relF=f;Go(carrier,cp,3,s<.5?'Ground':'Knees',0,A(cp,V(0,cp.z>=0?5:-5)));
   if(sim.ball.mode=='ground'&&s<1){const u=cl01((s-.35)/.45);sim.ball.pos.copy(carrier.pos.clone().lerp(ballAt,u)).setY(.15)}
   [b1,b2].forEach((b,i)=>{if(!b)return;const tg=A(A(ballAt,M(fwd,.25)),V(0,i?.34:-.34));const th=D2(b.pos,tg)<1.8;GateGo(b,tg,f,7,th?'Bind':'Auto',th?A(tg,M(fwd,5)):null)});
   // タックラー：肩を腰に当て腕を脚に回して倒す → すぐ離して立ち上がる
@@ -569,6 +570,7 @@ function tickPlayer(p,dt){
   const d=dv.sub(p.vel),dl=d.length(),mx=(p.pose=='Ground'||p.pose=='Tackle'||p.pose=='Knees'||p.pose=='Smother'?28:10)*dt;p.vel.add(dl>mx?d.multiplyScalar(mx/dl):d);
   p.pos.x+=p.vel.x*dt;p.pos.z+=p.vel.z*dt;
   let fx=0,fz=0;if(p.face){fx=p.face.x-p.pos.x;fz=p.face.z-p.pos.z}else if(p.vel.lengthSq()>.6){fx=p.vel.x;fz=p.vel.z}
+  {const vv=Math.hypot(p.vel.x,p.vel.z);if(vv>2.3&&p.face&&!['Bind','Ground','Lunge','Tackle','Jackal','Knees','Lifter','Reach','Wait'].includes(p.pose)&&!(p.faceLock&&p.faceLock.u>sim.t)){const vy=Math.atan2(p.vel.x,p.vel.z);let dd=Math.atan2(fx,fz)-vy;dd=Math.atan2(Math.sin(dd),Math.cos(dd));const lim=1.2-Math.min(.5,(vv-2.3)*.15);if(Math.abs(dd)>lim){const a=vy+Math.sign(dd)*lim;fx=Math.sin(a);fz=Math.cos(a)}}}// 走るときは前向き（後ろ向きに走らない）。向きを変えるときは斜めに走る
   if(fx*fx+fz*fz>.01){let d2=Math.atan2(fx,fz)-p.yaw;d2=Math.atan2(Math.sin(d2),Math.cos(d2));p.yaw+=d2*(1-Math.exp(-8*dt))}
   const spd=Math.hypot(p.vel.x,p.vel.z),run=cl01(spd/4),idle=p.pose=='Ground'?.4:p.pose=='Bind'?1.6:2.6;
   p.stride+=lerp(idle,spd*.85,run)*dt;
@@ -577,6 +579,8 @@ function tickBall(dt){const b=sim.ball;
   if(b.mode=='flight'){const f=b.f;f.t+=dt;if(f.home&&sim.catcher){const c=sim.catcher;const rem=Math.max(0,f.T-f.t);f.e.lerp(V3(c.pos.x+c.vel.x*rem+Math.sin(c.yaw)*.45,1.3,c.pos.z+c.vel.z*rem+Math.cos(c.yaw)*.45),1-Math.exp(-dt*14))}const u=Math.min(1,f.t/f.T);b.pos.copy(f.s).lerp(f.e,u);b.pos.y+=4*f.peak*u*(1-u);if(u>=1){b.done=true;b.mode='loose';b.vy=0}}
   else if(b.mode=='loose'){if(b.pos.y>.16){b.vy-=9.8*dt;b.pos.y=Math.max(.16,b.pos.y+b.vy*dt)}}
   else if(b.mode=='held'){const p=b.holder,fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
+    if(p.pose=='Carry'&&!p.high&&Math.hypot(p.vel.x,p.vel.z)>3.2){b.pos.set(p.pos.x+fx*.3-fz*.4,.74+p.lift,p.pos.z+fz*.3+fx*.4);return}
+    if(p.high){b.pos.set(p.pos.x+fx*.6,1.06+p.lift,p.pos.z+fz*.62);return}
     const y=p.high?2.15:{Carry:.95,HandsUp:1.0,Reach:1.95,Lifter:.9,ScrumHalf:.38,Ground:.3,Bind:.75,Jackal:.35}[p.pose]||.95;const r=p.high?.15:.5;
     b.pos.set(p.pos.x+fx*r,y*1.15+p.lift,p.pos.z+fz*r)}}
 // 指示がないときの基本の動き：組んでいたらほどく、倒れていたら起きる、ボールを見る、ボールが生きていれば攻守の位置へ
@@ -608,7 +612,7 @@ function DefaultMove(p){const b=sim.ball,bp=b.pos;p.lift=Math.max(0,(p.lift||0)-
 // 体が重ならないように（1/1 柴さん「まだ溶け込んでる」）。2頭身は頭が大きく前に傾くので、体の中心だけでなく頭の位置でも測る。
 // 倒れた人は胴と頭の3つの丸で、寝ている向きに長い体として扱う。組む（Bind）相手やタックルの相手は頭どうしだけ測る。
 const LEAN_T={Ready:.45,Wait:.62,Set:.25,Bind:1.2,Tackle:1.12,Smother:.45,ScrumHalf:.8,Ground:1.4,Carry:.3,Pillar:.2,Cheer:0,Hips:0,Lunge:1.3,HandsUp:.2,Knees:.5};
-function bodyCircles(p){const l=(p.pose=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05)?.8:LEAN_T[p.pose]??(.08+Math.min(.36,Math.hypot(p.vel.x,p.vel.z)*.045)),fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0),h=Math.sin(l)*1.2,x=p.pos.x,z=p.pos.z;
+function bodyCircles(p){const l=(p.pose=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05)?1.2:LEAN_T[p.pose]??(.08+Math.min(.36,Math.hypot(p.vel.x,p.vel.z)*.045)),fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0),h=Math.sin(l)*1.2,x=p.pos.x,z=p.pos.z;
   const c=[[x,z,.4,0],[x+fx*h,z+fz*h,.6,1]];if(h>.7)c.push([x+fx*h*.5,z+fz*h*.5,.42,0]);return c}
 const SEP_SKIP=/Jackal|Lifter|Reach/;
 function Separate(){const P=ALL.filter(p=>p.pos.x>-60),hb=sim.ball.mode=='held'?sim.ball.holder:null;
@@ -653,7 +657,7 @@ function pose(p,dt){
   if(P=='Reach'){lean=.05;look=-.3;brow=-1;hp=[v3(-.3,1.8,.4),v3(.3,1.8,.4)]}
   if(P=='Lifter'){const a=cl01((p.liftArm||0)/1.8),top=p.liftRole=='F'?1.85:2.05;lean=.3*(1-a);drop=.3*(1-a);look=-.4*a;bob=0;brow=2;hp=[v3(-.2,.62+a*(top-.62),.5-.15*a),v3(.2,.62+a*(top-.62),.5-.15*a)];fp=[v3(-.28,.1,.12),v3(.28,.1,-.28)]}
   if(P=='Pillar'){lean=.3;drop=.1;brow=1;hp=[v3(-.46,.55,.3),v3(.46,.55,.3)];const i=((p.pillar||1)*Math.sin(p.yaw)>0)?1:0;hp[i]=v3(i?.42:-.42,1.85,.12)}
-  if(P=='Carry'){lean=.18+.25*run;brow=1;hp=[v3(-.24,.8,.42),v3(.24,.8,.42)]}
+  if(P=='Carry'){lean=.18+.25*run;brow=1;hp=[v3(-.24,.8,.42),v3(.24,.8,.42)];if(spd>3.2){hp=[v3(-.5,.62+.08*run,-sw*st*.9+.05),v3(.46,.72,.22)]}}// 速く走るときはボールを片腕に抱え、もう片方の腕を振る（両手を前に出したまま走らない）
   if(P=='Tackle'){lean=1.12;drop=.14;brow=2;bob=0;look=.3;hp=[v3(-.42,.3,.78),v3(.42,.3,.78)];fp=[v3(-.3,.1,-.25),v3(.3,.1,-.7)]}
   // 外れたタックル（映像: 低く飛び込み、腕を相手の脚へ伸ばしたまま地面に落ちる。手を上げてよけるのではない）
   if(P=='Lunge'){const u=cl01((sim.t-(p.lungeT??sim.t))/.35);lean=lerp(1.0,1.45,u);drop=lerp(.2,.36,u);brow=2;bob=0;look=.25;hp=[v3(-.3,lerp(.4,.2,u),1.05),v3(.3,lerp(.4,.2,u),1.1)];fp=[v3(-.25,.15,-.9),v3(.25,.2,-1.1)]}
@@ -663,12 +667,13 @@ function pose(p,dt){
     const h=(p.num*37+(p.team=='J'?11:5))%13/13,h2=(p.num*53+(p.team=='J'?3:7))%11/11,back=p.num==4||p.num==5||p.num==8?-.68:p.num>=6?-.6:-.55,
       w=.3+h2*.14,st=.18+h*.32,lf=h>.5?1:-1,ph2=sim.t*3.2+p.num*1.7,step=spd>.15?.07:.025;
     fp=[v3(-w,.1+Math.max(0,Math.sin(ph2))*.06,back+(lf>0?0:-st)+Math.sin(ph2)*step),v3(w,.1+Math.max(0,-Math.sin(ph2))*.06,back+(lf>0?-st:0)-Math.sin(ph2)*step)]}
-  if(P=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05){lean=.8;drop=-.02;look=.15;hp=[v3(-.42,.78,.55),v3(.42,.8,.5)];fp=[v3(-.32,.1,-.12),v3(.32,.1,-.46)]}// モールは立って組む（頭が相手の頭と交差しない）
+  if(P=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05){lean=1.32;drop=-.12;look=.45;const ph3=sim.t*6+p.num*1.3,k3=.16;fp=[v3(-.34,.1+Math.max(0,Math.sin(ph3))*.1,-.62+Math.sin(ph3)*k3),v3(.34,.1+Math.max(0,-Math.sin(ph3))*.1,-.78-Math.sin(ph3)*k3)]}// モールは背中を地面と平行にし、スクラムのように足をかいて押す（1/2 柴さん）
   if(P=='Jackal'){lean=1.3;drop=-.08;look=.4;brow=2;bob=0;hp=[v3(-.2,.25,.8),v3(.2,.25,.8)];fp=[v3(-.38,.1,-.05),v3(.38,.1,-.2)]}
   if(P=='ScrumHalf'){lean=.8;drop=.27;look=.35;bob=0;hp=[v3(-.26,.25,.82),v3(.26,.25,.82)];fp=[v3(-.36,.1,0),v3(.36,.1,-.35)]}
-  if(P=='Knees'){lean=1.0;drop=.36;bob=0;brow=1;look=.2;hp=[v3(-.3,.2,.55),v3(.3,.12,-.15)];fp=[v3(-.25,.1,-.7),v3(.25,.1,-.75)];if(p.place)hp[1]=v3(.35,.12,-1.0)}
+  if(P=='Knees'){lean=1.0;drop=.36;bob=0;brow=1;look=.2;hp=[v3(-.3,.2,.55),v3(.3,.12,-.15)];fp=[v3(-.25,.1,-.7),v3(.25,.1,-.75)];if(p.place){if(p.relF){const q=p.relF*(Math.sign(Math.cos(p.yaw))||1);lean=1.5;drop=.36;hp=[v3(q*.8,.14,.2),v3(q*1.15,.14,0)];fp=[v3(q*.5,.12,-.7),v3(q*.62,.12,-.52)]}else hp[1]=v3(.35,.12,-1.0)}}// ロングリリース：横向きに倒れ、くの字で両手を味方側へ伸ばす
   if(P=='Ground'){const u=cl01((sim.t-p.groundT)/.45);lean=lerp(1.05,1.5,u);drop=lerp(.25,.36,u);bob=0;brow=sim.t-p.groundT<.6?2:-1;hp=[v3(-.5,.25,.6),v3(.5,.25,.6)];fp=[v3(-.25,.15,-.95),v3(.25,.18,-1.05)];if(p.place)hp[1]=v3(.38,.15,-1.25);if(p.tryReach)hp=[v3(-.2,.2,1.25),v3(.2,.2,1.25)]}
   const kt=sim.t-p.kickT;if(kt>=0&&kt<.5){const u=cl01(kt/.45),s2=Math.sin(u*Math.PI);lean=-.12+.1*(1-u);brow=1;fp=[v3(-.22,.1,.05),v3(.22,.1+.75*s2,lerp(-.5,.95,u))];hp=[v3(-.62,.95,.1),v3(.5,.6,-.2)]}
+  if(p.high&&sim.ball.holder===p&&sim.ball.mode=='held'){lean=0;look=.1;hp=[v3(-.2,.82,.5),v3(.2,.82,.5)]}// スローの2番は投げるまで両手でボールを体の前に持つ（宙に浮かせない）
   if(p.arm2){const e=p.arm2.e,r=p.arm2.r,h=v3(Math.sin(r),0,Math.cos(r));hp[1]=v3(.42,1.0,.05).add(h.multiplyScalar(.85*Math.cos(e))).add(v3(0,.85*Math.sin(e),0))}
   if(p.arm){const e=p.arm.e,r=p.arm.r,h=v3(-Math.sin(r),0,Math.cos(r));hp[0]=v3(-.42,1.0,.05).add(h.multiplyScalar(.85*Math.cos(e))).add(v3(0,.85*Math.sin(e),0))}
   let dy=0;if(p.bt){dy=.45*(p.bt.leg-1);const hy=.52*(p.bt.h-1)*.6;hp.forEach(v=>{if(v.y>.3)v.y+=dy+hy;v.x*=(.8+.2*p.bt.w)});
