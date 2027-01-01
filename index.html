@@ -277,7 +277,7 @@ function limbs(p){if(!p.segs)return;p.piv.updateMatrix();
     const at=th=>{const c=Math.cos(th*Math.PI/180);let Lt=d/Math.sqrt(1+K*K-2*K*c);if(Lt*(1+K)<.36)Lt=.36/(1+K);const Ls=K*Lt,ca=Math.max(-1,Math.min(1,(Lt*Lt+d*d-Ls*Ls)/(2*Lt*d)));
       return hp.clone().addScaledVector(u,Lt*ca).addScaledVector(f,Lt*Math.sqrt(1-ca*ca))};
     // 組む姿勢は膝を地面に着けない（膝の高さ0.2以上になるまで、120度を上限に少しずつ伸ばす）
-    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th+=3;kn=at(th)}l.kneeP=kn;l.kneeA=th;
+    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th=Math.min(120,th+3);kn=at(th)}l.kneeP=kn;l.kneeA=th;
     l.thigh.forEach(s=>placeSeg(s,hp,kn));l.shin.forEach(s=>placeSeg(s,kn,fp))});
   if(p.mud){const d=Math.min(.55,Math.max(0,p.dirt-.12)*1.4);p.mud.forEach(m=>m.material.opacity=d)}
 }
@@ -609,8 +609,9 @@ Add('convkick',6,{update(s){const v=sim.v;if(s<2.2&&sim.hud.shot)sim.hud.shot.se
 Add('scrumset',3.8,{enter(){const v=sim.v;Common(31*60+40,7,0);v.sc=V(6,-4);v.wheel=0;v.outT=1e9;PackPose(true,0);PackPose(false,0);
   [...JP,...SC].forEach(p=>{if(p.num<=8){p.pos.copy(p.target);p.yaw=Math.atan2(p.face.x-p.pos.x,p.face.z-p.pos.z)}});
   const sc=v.sc;Place(O(9),A(sc,V(.3,-1.7)),sc,'ScrumHalf');Place(J(9),A(sc,V(-.9,-2.1)),sc,'Set');Hold(O(9));
-  [[10,7,5],[12,9,10],[13,10.5,15],[14,11.5,25],[11,10,-14],[15,17,6]].forEach(([n,x,z])=>Place(O(n),A(sc,V(x,z)),A(sc,V(-20,z)),'Set'));
-  const lx=sc.x-7.2;[[10,0,5],[12,0,10],[13,-.4,15],[11,-5,24],[14,-2,-12]].forEach(([n,dx,z])=>Place(J(n),V(lx+dx,sc.z+z),V(lx+20,sc.z+z),n==11?'Ready':'Wait'));
+  [[10,10.5,5],[12,12,10],[13,13.5,15],[14,16,25],[11,13,-14],[15,20,6]].forEach(([n,x,z])=>Place(O(n),A(sc,V(x,z))   // スクラム中のBKは最後尾の足から5m以上下がる（競技規則20条）
+  ,A(sc,V(-20,z)),'Set'));
+  const lx=sc.x-10.5;[[10,0,5],[12,0,10],[13,-.4,15],[11,-5,24],[14,-2,-12]].forEach(([n,dx,z])=>Place(J(n),V(lx+dx,sc.z+z),V(lx+20,sc.z+z),n==11?'Ready':'Wait'));
   Place(J(15),V(lx-18,sc.z+6),V(lx+20,sc.z),'Ready');Place(REF,A(sc,V(-1.2,-3.2)),sc);Cam.Tac(A(sc,V3(-6,4.2,-11)),A(sc,V3(.5,.6,.5)),7);sim.focus=sc.clone();
   Term('スクラム','背中は地面と平行、膝は90〜110度。FL は内側の肩をプロップのお尻に、8番はロックの間に頭を入れる',4);Say('スコットランドボールのスクラム。中央の少し右。スコットランドは右側からボールを入れます。')},
   update(s){const sc=sim.v.sc;PackPose(true,0);PackPose(false,0);Go(O(9),A(sc,V(.3,-1.7)),2,'ScrumHalf',0,sc);Go(J(9),A(sc,V(-.9,-2.1)),2,'Set',0,sc)}});

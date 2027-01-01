@@ -277,7 +277,7 @@ function limbs(p){if(!p.segs)return;p.piv.updateMatrix();
     const at=th=>{const c=Math.cos(th*Math.PI/180);let Lt=d/Math.sqrt(1+K*K-2*K*c);if(Lt*(1+K)<.36)Lt=.36/(1+K);const Ls=K*Lt,ca=Math.max(-1,Math.min(1,(Lt*Lt+d*d-Ls*Ls)/(2*Lt*d)));
       return hp.clone().addScaledVector(u,Lt*ca).addScaledVector(f,Lt*Math.sqrt(1-ca*ca))};
     // 組む姿勢は膝を地面に着けない（膝の高さ0.2以上になるまで、120度を上限に少しずつ伸ばす）
-    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th+=3;kn=at(th)}l.kneeP=kn;l.kneeA=th;
+    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th=Math.min(120,th+3);kn=at(th)}l.kneeP=kn;l.kneeA=th;
     l.thigh.forEach(s=>placeSeg(s,hp,kn));l.shin.forEach(s=>placeSeg(s,kn,fp))});
   if(p.mud){const d=Math.min(.55,Math.max(0,p.dirt-.12)*1.4);p.mud.forEach(m=>m.material.opacity=d)}
 }
@@ -442,10 +442,10 @@ function PackPose(jp,push,only){const f=jp?1:-1,team=jp?JP:SC;
 // 9番が8番の足元から持ち出し、タッチ寄りを少し内へ切れ込みながら約25m走り、タッチから約10mでタックルを受けながら飛び込む（拾ってから約3.7秒）。
 const BEATS=[];const Add=(name,dur,o)=>BEATS.push(Object.assign({name,dur},o));
 const SCX=28,SCZ=-28.8;   // 映像：22mライン上、奥のタッチから約6m
-const DX=SCX+8;   // 守りのBKのオフサイドライン（守りのスクラムの最後尾から5m）
+const DX=SCX+10.8;   // 守りのBKのオフサイドライン（守りのスクラムの最後尾の足 約SCX+5.6 から5m。1/1 点検R3で直した）
 const OPEN=SCZ<0?1:-1,BLIND=35-Math.abs(SCZ);   // 広い側（オープン）と狭い側（ブラインド）の幅。並びはスクラムの位置で決める
 const BASE=()=>ScrumSlot(1,3.75,0);
-const ATT=[[10,-6.5,OPEN*6.5],[12,-8,OPEN*11.5],[13,-9,OPEN*16.5],[14,-10.5,OPEN*25],[11,-6,-OPEN*Math.min(BLIND-1.5,9)],[15,-14,OPEN*9]];   // 攻めのBK（スクラム中心からの位置）
+const ATT=[[10,-10,OPEN*6.5],[12,-11.2,OPEN*11.5],[13,-12,OPEN*16.5],[14,-12.5,OPEN*25],[11,-10,-OPEN*Math.min(BLIND-1.5,9)],[15,-16,OPEN*9]];   // 攻めのBKも最後尾の足（約SCX-4.9）から5m後ろ   // 攻めのBK（スクラム中心からの位置）
 const DEF=[[10,SCZ+OPEN*6.5,.3],[12,SCZ+OPEN*12,.8],[13,SCZ+OPEN*18,1.4],[11,SCZ+OPEN*30,3.5],[14,SCZ-OPEN*Math.min(BLIND-1.5,4),2.5]];   // 守りのBK（z、オフサイドラインからの下がり）
 function TrySet(title,sub,clock,h,a){sim.v={};sim.catcher=null;Common(clock,h,a);REF.arm2=null;const v=sim.v;v.sc=V(SCX,SCZ);v.wheel=0;v.outT=1e9;
   PackPose(true,0);PackPose(false,0);[...JP,...SC].forEach(p=>{if(p.num<=8){p.pos.copy(p.target);p.yaw=Math.atan2(p.face.x-p.pos.x,p.face.z-p.pos.z)}});
@@ -479,7 +479,8 @@ function Dodge(stop){const c=J(9),v=sim.v;if(stop){const t=O(10);for(const q of 
   const lk='lg'+sim.bi,L=bd<1.6&&(sim.t-hit.lungeT<1.6||((v[lk]||0)<2&&(v[lk]=(v[lk]||0)+1)));
   Go(hit,L?A(hit.pos,V(-.6,side*.55)):A(hit.pos,V(-.25,side*.35)),L?3.2:1.6,L?'Lunge':'Ready',0,L?A(c.pos,V(0,side*.4)):c.pos)}
 function Snipe(s,stop){const v=sim.v,c=J(9);const k=v.wp||0;if(k<WAY.length-1&&D2(c.pos,WAY[k])<1.4)v.wp=k+1;
-  const spd=[8.4,9.4,9.7,9.7][Math.min(3,v.wp||0)];Go(c,WAY[Math.min(WAY.length-1,v.wp||0)],spd,'Carry',0,V(60,c.pos.z));
+  // 止められる例：10番が正面に構えると9番は足を緩める
+  const spd=[8.4,9.4,9.7,9.7][Math.min(3,v.wp||0)]*(stop&&D2(O(10).pos,c.pos)<3.2?.55:1);Go(c,WAY[Math.min(WAY.length-1,v.wp||0)],spd,'Carry',0,V(60,c.pos.z));
   v.a2=Math.min(50,Math.max(v.a2,c.pos.x));v.a1=Math.min(50,Math.max(v.a1,c.pos.x+2));
   // 攻め側：10番はおとりで外へ、ほかのBKも全員前へ走ってサポート
   Go(J(10),V(Math.min(49,J(10).pos.x+9),SCZ+7.5),6.5,'HandsUp',0,V(60,SCZ+7));
@@ -551,7 +552,7 @@ Add('t2set',4,{enter(){TrySet('同じ型で、良い守りに止められる','�
   update(s){PackPose(true,0);PackPose(false,0);Go(J(9),A(sim.v.sc,V(-.3,3.35)),2,'ScrumHalf',0,sim.v.sc);Go(O(9),A(sim.v.sc,V(3.2,3.3)),2,'Ready',0,sim.v.sc);DefHold();AttHold(0)}});
 Add('t2push',7.5,{enter(){sim.v.fed=0},update:PushUpd,post(s){if(s>3.6)Adv()}});
 Add('t2snipe',5,{enter(){Hold(J(9));Say('9番が持ち出す。でも守りの10番は、おとりにつられず9番を見ています。')},update(s){if(s>.9&&!sim.v.cf){sim.v.cf=1;CamFollow(4)}Snipe(s,true);
-    if(D2(O(10).pos,J(9).pos)<1.1&&!sim.v.hit){sim.v.hit=1;Pow(A(J(9).pos,V3(0,1.2,0)),'ドスン！')}},post(s){Adv()},until:s=>sim.v.hit});
+    if(D2(O(10).pos,J(9).pos)<1.4&&O(10).pose=='Tackle'&&!sim.v.hit){sim.v.hit=1;Pow(A(J(9).pos,V3(0,1.2,0)),'ドスン！')}},post(s){Adv()},until:s=>sim.v.hit});
 Add('t2stop',3.6,{enter(){const c=J(9);sim.v.tp=c.pos.clone();REF.arm2=null;Kick(A(c.pos,V3(.3,.8,0)),A(c.pos,V3(1.6,.15,-.4)),.4,.6);sim.catcher=null;
     Term('22mの内側で止められた','守りの10番がおとりにつられず9番の前に残り、横から腰へ低く入った。ボールがこぼれる',2.8);Say('止められた！ボールがこぼれます。')},
   update(s){const tp=sim.v.tp;Go(J(9),A(tp,V(.4,.2)),2,'Ground',0,V(60,tp.z));Go(O(10),A(tp,V(.3,-.5)),2,s<.3?'Tackle':'Ground',0,tp);Go(O(15),A(tp,V(1.8,-1)),4,'Ready',0,tp);

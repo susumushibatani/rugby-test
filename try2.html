@@ -275,7 +275,7 @@ function limbs(p){if(!p.segs)return;p.piv.updateMatrix();
     const at=th=>{const c=Math.cos(th*Math.PI/180);let Lt=d/Math.sqrt(1+K*K-2*K*c);if(Lt*(1+K)<.36)Lt=.36/(1+K);const Ls=K*Lt,ca=Math.max(-1,Math.min(1,(Lt*Lt+d*d-Ls*Ls)/(2*Lt*d)));
       return hp.clone().addScaledVector(u,Lt*ca).addScaledVector(f,Lt*Math.sqrt(1-ca*ca))};
     // 組む姿勢は膝を地面に着けない（膝の高さ0.2以上になるまで、120度を上限に少しずつ伸ばす）
-    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th+=3;kn=at(th)}l.kneeP=kn;l.kneeA=th;
+    let th=p.knee,kn=at(th);if(KNEE[p.pose]&&KNEE[p.pose]<=110)while(kn.y<.2&&th<120){th=Math.min(120,th+3);kn=at(th)}l.kneeP=kn;l.kneeA=th;
     l.thigh.forEach(s=>placeSeg(s,hp,kn));l.shin.forEach(s=>placeSeg(s,kn,fp))});
   if(p.mud){const d=Math.min(.55,Math.max(0,p.dirt-.12)*1.4);p.mud.forEach(m=>m.material.opacity=d)}
 }
