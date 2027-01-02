@@ -617,7 +617,7 @@ Add('scrumset',3.8,{enter(){const v=sim.v;Common(31*60+40,7,0);v.sc=V(6,-4);v.wh
   Term('スクラム','背中は地面と平行、膝は90〜110度。FL は内側の肩をプロップのお尻に、8番はロックの間に頭を入れる',4);Say('スコットランドボールのスクラム。中央の少し右。スコットランドは右側からボールを入れます。')},
   update(s){const sc=sim.v.sc;PackPose(true,0);PackPose(false,0);Go(O(9),A(sc,V(.5,-2.4)),2,'ScrumHalf',0,sc);Go(J(9),A(sc,V(-.9,-2.1)),2,'Set',0,sc)}});
 Add('scrumpush',3.2,{enter(){Say('相手9番は右側。日本は左側を押し上げます。9番にプレッシャーをかけやすく、スコットランドは右へ攻めにくくなります。');Term('左側を押し上げる','相手9番のいる側をふさぐ。どちらを上げるかは状況次第',3)},
-  update(s){const v=sim.v,sc=v.sc;v.wheel=-Math.min(.22,s*.09);PackPose(true,Math.min(.5,s*.2));PackPose(false,-Math.min(.5,s*.2));
+  update(s){const v=sim.v,sc=v.sc;v.wheel=-Math.min(.22,s*.09);PackPose(true,Math.min(.5,s*.2));PackPose(false,-Math.min(.5,s*.2));if(s>1.8){O(7).pose='Lean';O(8).pose='Lean'}/* ボールが出る前から奥の7番と最後尾は立ちかけで待つ */
     if(s>.4){const u=cl01((s-.4)/1.6),a=A(sc,V(0,-.9)),b=ScrumSlot(-1,3.3,0);
       if(u<.15)Ground(A(A(O(9).pos,V3(0,.4,0)).lerp(a,u/.15),V3(0,.12,0)));else Ground(A(a.clone().lerp(b,(u-.15)/.85),V3(0,.12,0)))}
     const back=ScrumSlot(-1,3.5,0);Go(O(9),s<.6?A(sc,V(.5,-2.4)):A(back,V(.4,-1.2)),4,s<.6?'ScrumHalf':'Auto',0,back);Go(J(9),A(back,V(-.4,-1.9)),3.5,'Ready',0,back);sim.focus=A(sc,V(1,-.5));
@@ -628,13 +628,13 @@ function ScrumBreak(){const v=sim.v,t=sim.t-v.outT,b=B().pos,sc=v.sc;
   // 離れる順と秒（第3便 日野対パナ2019 A1-1 がいちばんきれい）：ボールを出した側＝出た側のFLと8番が約0.35秒、残りは1.5秒以上組む、フロントロー 1.8。
   // 守りのパックはパスの側に近いFLがパスとほぼ同時→0.2〜0.3秒ずつ次の第3列→LO 1.3→フロントロー 2.0（第2便、6試合）。反対FLはLOの後ろを遅れて追う
   [[SC,7,6,1,[.35,.35,1.5,1.5,1.8]],[JP,6,7,-1,[.05,.3,.55,1.3,2.0]]].forEach(([tm,open,blind,f,T])=>{const P=n=>tm[n-1],jp=f<0,hold=ns=>PackPose(jp,jp?.5:-.5,ns);
-    if(t<T[0])hold([open]);else if(jp){/* 守りのFLはボールを追って相手の前を横切らない。9番・10番の内側を埋める（センターへのタックルには間に合わない） */const zz=sc.z+clamp(b.z-sc.z,-7,7);Go(P(open),V(Math.min(b.x-1.6,sc.x-1),zz),6.4,'Auto',1,b)}else Go(P(open),A(b,V(2.2,1.2)),7.2,'Auto',1);
+    if(t<T[0]){hold([open]);if(!jp)P(open).pose='Lean'}else if(jp){/* 守りのFLはボールを追って相手の前を横切らない。9番・10番の内側を埋める（センターへのタックルには間に合わない） */const zz=sc.z+clamp(b.z-sc.z,-7,7);Go(P(open),V(Math.min(b.x-1.6,sc.x-1),zz),6.4,'Auto',1,b)}else Go(P(open),A(b,V(2.2,1.2)),7.2,'Auto',1);
     /* 1/2 柴さん: 全員がボールに集まらない。攻める側は次の攻めの型（ポッド）の位置へ、守る側はその相手の前に立つ */
-    const pod=(dx,dz)=>A(sc,V((jp?dx-4.5:dx)+(jp?1:-1)*Math.min(4,Math.max(0,t-2)*.8),dz+(b.z-sc.z)*.08)),fc=jp?V(sc.x+20,b.z):V(sc.x-20,b.z);
-    if(t<T[1])hold([8]);else Go(P(8),pod(4.5,3.5),6.6,'Auto',0,fc);
+    const pod=(dx,dz)=>A(sc,V((jp?dx-4.5:dx)+(jp?1:-1)*Math.min(8,Math.max(0,t-1.8)*1.6),dz+(b.z-sc.z)*.08)),fc=jp?V(sc.x+20,b.z):V(sc.x-20,b.z);
+    if(t<T[1]){hold([8]);if(!jp)P(8).pose='Lean'}else Go(P(8),pod(5,22),6.6,'Auto',0,fc);/* 柴さんのチームの 1-3-3-2／日本代表 1-3-2-2: 短い側に1人、フロントロー3人、LO2人＋8番の3人。ポッドの間は約10m */
     if(t<T[2])hold([blind]);else Go(P(blind),pod(3.5,-9),6,'Auto',0,fc);
-    if(t<T[3])hold([4,5]);else[4,5].forEach((n,i)=>Go(P(n),pod(6,24+i*2.2),6.4,'Auto',0,fc));
-    if(t<T[4])hold([1,2,3]);else[1,2,3].forEach((n,i)=>Go(P(n),pod(3.5,-2+i*2.2),4.5,'Auto',0,fc))})}
+    if(t<T[3])hold([4,5]);else[4,5].forEach((n,i)=>Go(P(n),pod(5.8,20.4+i*3.2),6.4,'Auto',0,fc));
+    if(t<T[4])hold([1,2,3]);else[1,2,3].forEach((n,i)=>Go(P(n),pod(i==1?3.2:3.8,2.4+i*1.6),3.4,'Auto',0,fc))})}
 Add('rush',3.0,{enter(){sim.v.outT=sim.t;Hold(O(9));Throw(O(9),O(10),.6,.5);sim.focus=null;Cam.ExtraWide();Term('ラッシュ','内側が一気に前へ。外は遅れて上がる',2.6);Say('ボールが出た！日本はラッシュ。内側の10番・12番が一気に前へ。')},
   update(s){Go(O(10),A(O(10).pos,V(-3,.4)),5,'HandsUp');[[12,.3],[13,.6],[14,.9]].forEach(([n,d])=>Go(O(n),s<d?O(n).pos:A(O(n).pos,V(-4,0)),5,n==12&&s>=d?'HandsUp':'Set'));
     Go(J(10),A(O(10).pos,V(-1.5,-.5)),7.2,'Ready',1);Go(J(12),A(A(O(12).pos,M(O(12).vel,.3)),V(-1.5,0)),7.8,'Ready',1);Go(J(13),A(J(13).pos,V(4,0)),5,'Ready');FBrun();
@@ -697,7 +697,7 @@ function tickPlayer(p,dt){
   const d=dv.sub(p.vel),dl=d.length(),mx=(p.pose=='Ground'||p.pose=='Tackle'||p.pose=='Knees'||p.pose=='Smother'?28:10)*dt;p.vel.add(dl>mx?d.multiplyScalar(mx/dl):d);
   p.pos.x+=p.vel.x*dt;p.pos.z+=p.vel.z*dt;
   let fx=0,fz=0;if(p.face){fx=p.face.x-p.pos.x;fz=p.face.z-p.pos.z}else if(p.vel.lengthSq()>.6){fx=p.vel.x;fz=p.vel.z}
-  {const vv=Math.hypot(p.vel.x,p.vel.z);if(vv>2.3&&p.face&&!['Bind','Ground','Lunge','Tackle','Jackal','Knees','Lifter','Reach','Wait'].includes(p.pose)&&!(p.faceLock&&p.faceLock.u>sim.t)){const vy=Math.atan2(p.vel.x,p.vel.z);let dd=Math.atan2(fx,fz)-vy;dd=Math.atan2(Math.sin(dd),Math.cos(dd));const lim=1.2-Math.min(.5,(vv-2.3)*.15);if(Math.abs(dd)>lim){const a=vy+Math.sign(dd)*lim;fx=Math.sin(a);fz=Math.cos(a)}}}// 走るときは前向き（後ろ向きに走らない）。向きを変えるときは斜めに走る
+  {const vv=Math.hypot(p.vel.x,p.vel.z);if(vv>2.3&&p.face&&!['Lean','Bind','Ground','Lunge','Tackle','Jackal','Knees','Lifter','Reach','Wait'].includes(p.pose)&&!(p.faceLock&&p.faceLock.u>sim.t)){const vy=Math.atan2(p.vel.x,p.vel.z);let dd=Math.atan2(fx,fz)-vy;dd=Math.atan2(Math.sin(dd),Math.cos(dd));const lim=1.2-Math.min(.5,(vv-2.3)*.15);if(Math.abs(dd)>lim){const a=vy+Math.sign(dd)*lim;fx=Math.sin(a);fz=Math.cos(a)}}}// 走るときは前向き（後ろ向きに走らない）。向きを変えるときは斜めに走る
   if(fx*fx+fz*fz>.01){let d2=Math.atan2(fx,fz)-p.yaw;d2=Math.atan2(Math.sin(d2),Math.cos(d2));p.yaw+=d2*(1-Math.exp(-8*dt))}
   const spd=Math.hypot(p.vel.x,p.vel.z),run=cl01(spd/4),idle=p.pose=='Ground'?.4:p.pose=='Bind'?1.6:2.6;
   p.stride+=lerp(idle,spd*.85,run)*dt;
@@ -711,7 +711,7 @@ function tickBall(dt){const b=sim.ball;
     const y=p.high?2.15:{Carry:.95,HandsUp:1.0,Reach:1.95,Lifter:.9,ScrumHalf:.38,Ground:.3,Bind:.75,Jackal:.35}[p.pose]||.95;const r=p.high?.15:.5;
     b.pos.set(p.pos.x+fx*r,y*1.15+p.lift,p.pos.z+fz*r)}}
 // 指示がないときの基本の動き：組んでいたらほどく、倒れていたら起きる、ボールを見る、ボールが生きていれば攻守の位置へ
-const HOLD_POSE=['Lunge','Bind','Jackal','ScrumHalf','Lifter','Reach','Tackle','Knees','Pillar','Smother','Wait'];
+const HOLD_POSE=['Lunge','Bind','Jackal','ScrumHalf','Lifter','Reach','Tackle','Knees','Pillar','Smother','Wait','Lean'];
 const h2x=h=>h.vel.x;
 // レフリー（台本で動かしていないとき）：ボール持ちが走っている間は、内側・少し後ろを並走（東芝2015-16の手本 6-9）
 function RefDefault(){const b=sim.ball;if(REF.touchT===sim.t||b.mode!='held'||!b.holder||b.holder.team=='R')return;const h=b.holder,hv=Math.hypot(h.vel.x,h.vel.z);if(hv<2.5)return;
@@ -738,7 +738,7 @@ function DefaultMove(p){const b=sim.ball,bp=b.pos;p.lift=Math.max(0,(p.lift||0)-
   if(Math.abs(tx-p.pos.x)>.3||Math.abs(tz-p.pos.z)>.3){p.target.set(clamp(tx,-57,57),0,clamp(tz,-34,34));p.max=mx}else p.target.copy(p.pos)}
 // 体が重ならないように（1/1 柴さん「まだ溶け込んでる」）。2頭身は頭が大きく前に傾くので、体の中心だけでなく頭の位置でも測る。
 // 倒れた人は胴と頭の3つの丸で、寝ている向きに長い体として扱う。組む（Bind）相手やタックルの相手は頭どうしだけ測る。
-const LEAN_T={Ready:.45,Wait:.62,Set:.25,Bind:1.2,Tackle:1.12,Smother:.45,ScrumHalf:.8,Ground:1.4,Carry:.3,Pillar:.2,Cheer:0,Hips:0,Lunge:1.3,HandsUp:.2,Knees:.5};
+const LEAN_T={Lean:.75,Ready:.45,Wait:.62,Set:.25,Bind:1.2,Tackle:1.12,Smother:.45,ScrumHalf:.8,Ground:1.4,Carry:.3,Pillar:.2,Cheer:0,Hips:0,Lunge:1.3,HandsUp:.2,Knees:.5};
 function bodyCircles(p){const l=(p.pose=="Bind"&&p.mU<=sim.t&&p.mU>sim.t-.05)?1.2:LEAN_T[p.pose]??(.08+Math.min(.36,Math.hypot(p.vel.x,p.vel.z)*.045)),fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0),h=Math.sin(l)*1.2,x=p.pos.x,z=p.pos.z;
   const c=[[x,z,.4,0],[x+fx*h,z+fz*h,.6,1]];if(h>.7)c.push([x+fx*h*.5,z+fz*h*.5,.42,0]);return c}
 const SEP_SKIP=/Jackal|Lifter|Reach/;
@@ -783,6 +783,7 @@ function pose(p,dt){
   if(P=='Reach'){lean=.05;look=-.3;brow=-1;hp=[v3(-.3,1.8,.4),v3(.3,1.8,.4)]}
   if(P=='Lifter'){const a=cl01((p.liftArm||0)/1.8),top=p.liftRole=='F'?1.85:2.05;lean=.3*(1-a);drop=.3*(1-a);look=-.4*a;bob=0;brow=2;hp=[v3(-.2,.62+a*(top-.62),.5-.15*a),v3(.2,.62+a*(top-.62),.5-.15*a)];fp=[v3(-.28,.1,.12),v3(.28,.1,-.28)]}
   if(P=='Pillar'){lean=.3;drop=.1;brow=1;hp=[v3(-.46,.55,.3),v3(.46,.55,.3)];const i=((p.pillar||1)*Math.sin(p.yaw)>0)?1:0;hp[i]=v3(i?.42:-.42,1.85,.12)}
+  if(P=='Lean'){lean=.75;drop=.06;look=.2;brow=1;bob=0;hp=[v3(-.36,.66,.6),v3(.36,.68,.58)];fp=[v3(-.3,.1,-.2),v3(.3,.1,-.55)]}// 立ちかけ：腰と上体を上げ、両手を塊にかけて寄りかかって待つ（第3便）
   if(P=='Carry'){lean=.18+.25*run;brow=1;hp=[v3(-.24,.8,.42),v3(.24,.8,.42)];if(spd>3.2){hp=[v3(-.5,.62+.08*run,-sw*st*.9+.05),v3(.46,.72,.22)]}}// 速く走るときはボールを片腕に抱え、もう片方の腕を振る（両手を前に出したまま走らない）
   if(P=='Tackle'){lean=1.12;drop=.14;brow=2;bob=0;look=.3;hp=[v3(-.42,.3,.78),v3(.42,.3,.78)];fp=[v3(-.3,.1,-.25),v3(.3,.1,-.7)]}
   // 外れたタックル（映像: 低く飛び込み、腕を相手の脚へ伸ばしたまま地面に落ちる。手を上げてよけるのではない）
